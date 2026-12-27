@@ -1,0 +1,13 @@
+import Conjectures.GaussianBeal.FiveLargePair.FiveSmall
+namespace Quint
+set_option maxRecDepth 65000 in
+set_option maxHeartbeats 25000000 in
+def grid0 : List Gate := [
+⟨2,1,0x7ffffffffffffffffffffffffffffffffffffffff000000000048a4a8d2a52aa9552a5a95554aaaa95552aa54⟩,
+⟨5,2,0x7ffffffffffffffffffffffffffffffffffffffff00000007ffffffffffffffffffffffffffffffffffffffff00000007ffffffffffffffffffffffffffffffffffffffff00000007ffffffffffffffffffffffffffffffffffffffff00000007fffeffbf3efedfedebefdbdefbd7bef7bfdbd7df⟩,
+⟨5,3,0x7ffffffffffffffffffffffffffffffffffffffff00000007ffffffffffffffffffffffffffffffffffffffff00000007ffffffffffffffffffffffffffffffffffffffff00000007ffffffffffffffffffffffffffffffffffffffff00000007ffb7dff75fdffbddedfdff7dfbdbdfbef7bbdbfb⟩]
+
+set_option maxRecDepth 65000 in
+set_option maxHeartbeats 25000000 in
+theorem ok0 : grid0.all (valid bs) = true := by decide +kernel
+end Quint
