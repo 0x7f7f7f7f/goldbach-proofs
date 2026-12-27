@@ -1,0 +1,2 @@
+import Conjectures.GaussianBeal.QuarticThirteen.CQFinal
+import Conjectures.GaussianBeal.QuarticThirteen.CQCompose
