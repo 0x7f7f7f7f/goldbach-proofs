@@ -1,0 +1,164 @@
+import Mathlib
+
+-- Counting lemmas adapted from MarkelDistinctSeventhOneNonSelfInvTripleEvenGe2.
+private lemma parity63 {α : Type} [Fintype α] (f : α → α) (hf : ∀ a, f (f a) = a) :
+    Nat.card α % 2 = Nat.card {a // f a = a} % 2 := by
+  classical
+  have hsum : (∑ a ∈ Finset.univ.filter (fun a => f a ≠ a), (1 : ZMod 2)) = 0 := by
+    apply Finset.sum_involution (fun a _ => f a)
+    · intro a _ha
+      decide
+    · intro a ha _hne heq
+      exact (Finset.mem_filter.mp ha).2 heq
+    · intro a ha
+      rw [Finset.mem_filter] at ha ⊢
+      refine ⟨Finset.mem_univ _, fun h => ha.2 ?_⟩
+      have h2 : a = f a := by
+        calc a = f (f a) := (hf a).symm
+          _ = f a := h
+      exact h2.symm
+    · intro a _ha
+      exact hf a
+  have heven : Even (Finset.univ.filter (fun a => f a ≠ a)).card := by
+    rw [Finset.sum_const, nsmul_eq_mul, mul_one] at hsum
+    exact even_iff_two_dvd.mpr ((CharP.cast_eq_zero_iff (ZMod 2) 2 _).mp hsum)
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
+  have hcompl : Fintype.card {a // f a ≠ a} =
+      Fintype.card α - Fintype.card {a // f a = a} :=
+    Fintype.card_subtype_compl (fun a => f a = a)
+  have hle := Fintype.card_subtype_le (fun a => f a = a)
+  have hnf : Fintype.card {a // f a ≠ a} =
+      (Finset.univ.filter (fun a => f a ≠ a)).card :=
+    Fintype.card_subtype _
+  obtain ⟨k, hk⟩ := heven
+  omega
+
+private lemma even_card_invol63 {α : Type} [Fintype α] (f : α → α)
+    (hf : ∀ a, f (f a) = a) (hfix : ∀ a, f a ≠ a) : Even (Nat.card α) := by
+  classical
+  have hpar := parity63 f hf
+  haveI : IsEmpty {a // f a = a} := ⟨fun a => hfix a.1 a.2⟩
+  rw [Nat.card_eq_fintype_card (α := {a // f a = a}),
+    Fintype.card_of_isEmpty (α := {a // f a = a})] at hpar
+  exact Nat.even_iff.mpr (by simpa using hpar)
+
+private lemma odd_card_invol63 {α : Type} [Fintype α] (f : α → α)
+    (hf : ∀ a, f (f a) = a) (a0 : α) (ha0 : f a0 = a0)
+    (hfix : ∀ a, f a = a → a = a0) : Odd (Nat.card α) := by
+  classical
+  have hpar := parity63 f hf
+  haveI : Unique {a // f a = a} :=
+    { default := ⟨a0, ha0⟩
+      uniq := fun a => Subtype.ext (hfix a.1 a.2) }
+  rw [Nat.card_unique (α := {a // f a = a})] at hpar
+  exact Nat.odd_iff.mpr hpar
+
+private lemma carrier_card63 {G : Type} [Group G] {z : G}
+    (hz : ∀ y : G, z * y = y * z) :
+    Nat.card (ConjClasses.mk z).carrier = 1 := by
+  classical
+  have hset : (ConjClasses.mk z).carrier = {z} := by
+    ext y
+    constructor
+    · intro hy
+      rw [ConjClasses.mem_carrier_iff_mk_eq] at hy
+      have hconj : IsConj y z := ConjClasses.mk_eq_mk_iff_isConj.mp hy
+      obtain ⟨c, hc⟩ := hconj
+      have heq : (c : G) * y = (c : G) * z := by
+        rw [hc.eq, hz (c : G)]
+      have hyz : y = z := mul_left_cancel heq
+      simp [hyz]
+    · intro hy
+      simp only [Set.mem_singleton_iff] at hy
+      subst hy
+      rw [ConjClasses.mem_carrier_iff_mk_eq]
+  rw [hset, Nat.card_eq_fintype_card]
+  simp [Fintype.card_subtype]
+
+private lemma center63 {G : Type} [Group G] [Fintype G] [Nontrivial G]
+    (h : ∀ c d : ConjClasses G, Nat.card c.carrier = Nat.card d.carrier → c = d)
+    {x : G} (hx : ∀ y : G, x * y = y * x) : x = 1 := by
+  have h1 : Nat.card (ConjClasses.mk (1 : G)).carrier = 1 :=
+    carrier_card63 (fun y => by simp)
+  have hx1 : Nat.card (ConjClasses.mk x).carrier = 1 := carrier_card63 hx
+  have hmk : ConjClasses.mk x = ConjClasses.mk (1 : G) :=
+    h _ _ (by rw [hx1, h1])
+  have hconj : IsConj x (1 : G) := ConjClasses.mk_eq_mk_iff_isConj.mp hmk
+  obtain ⟨c, hc⟩ := hconj
+  have heq : (c : G) * x = (c : G) * 1 := by
+    rw [hc.eq]
+    simp
+  exact mul_left_cancel heq
+
+private lemma exists_non_self_inv63 {G : Type} [Group G] [Fintype G] [Nontrivial G]
+    (h : ∀ c d : ConjClasses G, Nat.card c.carrier = Nat.card d.carrier → c = d) :
+    ∃ a : G, a⁻¹ ≠ a := by
+  by_contra hcon
+  push_neg at hcon
+  obtain ⟨x, hx⟩ := exists_ne (1 : G)
+  apply hx
+  apply center63 h
+  intro y
+  have e1 := hcon (x * y)
+  rw [mul_inv_rev, hcon y, hcon x] at e1
+  exact e1.symm
+
+private lemma even_factor63 {G : Type} [Group G] [Fintype G] {P : G → Prop}
+    (hinv : ∀ x : G, P x → P x⁻¹) (hfix : ∀ x : G, P x → x⁻¹ ≠ x) :
+    Even (Nat.card {x // P x}) := by
+  classical
+  refine even_card_invol63 (fun x : {x // P x} => ⟨x.1⁻¹, hinv x.1 x.2⟩) ?_ ?_
+  · intro x
+    apply Subtype.ext
+    simp
+  · intro x heq
+    exact hfix x.1 x.2 (congrArg Subtype.val heq)
+
+private lemma non_self_inv_even63 {G : Type} [Group G] [Fintype G] :
+    Even (Nat.card {x : G // x⁻¹ ≠ x}) :=
+  even_factor63 (fun x hx => by simpa using hx.symm) (fun x hx => hx)
+
+private lemma non_self_inv_two_le63 {G : Type} [Group G] [Fintype G]
+    [Nontrivial G]
+    (h : ∀ c d : ConjClasses G, Nat.card c.carrier = Nat.card d.carrier → c = d) :
+    2 ≤ Nat.card {x : G // x⁻¹ ≠ x} := by
+  classical
+  obtain ⟨a, ha⟩ := exists_non_self_inv63 h
+  have hpair : ({⟨a, ha⟩,
+      ⟨a⁻¹, by simpa using ha.symm⟩} : Finset {x : G // x⁻¹ ≠ x}).card = 2 := by
+    apply Finset.card_pair
+    intro heq
+    exact ha (congrArg Subtype.val heq).symm
+  calc 2 = ({⟨a, ha⟩,
+        ⟨a⁻¹, by simpa using ha.symm⟩} : Finset {x : G // x⁻¹ ≠ x}).card := hpair.symm
+    _ ≤ Finset.univ.card := Finset.card_le_univ _
+    _ = Fintype.card {x : G // x⁻¹ ≠ x} := Finset.card_univ
+    _ = Nat.card {x : G // x⁻¹ ≠ x} := Nat.card_eq_fintype_card.symm
+
+private lemma fiveforms {G : Type} [Group G] {P Q R : G → Prop} (f g : G → G → G → G) :
+    Nat.card {p : G × G × G × G × G // P p.1 ∧ Q p.2.1 ∧ R p.2.2.1 ∧ p.2.2.2.1 = f p.1 p.2.1 p.2.2.1 ∧ p.2.2.2.2 = g p.1 p.2.1 p.2.2.1} =
+      Nat.card {x // P x} * Nat.card {y // Q y} * Nat.card {z // R z} := by
+  rw [← Nat.card_prod, ← Nat.card_prod]
+  apply Nat.card_congr
+  exact
+    { toFun := fun p => ((⟨p.1.1,p.2.1⟩,⟨p.1.2.1,p.2.2.1⟩),⟨p.1.2.2.1,p.2.2.2.1⟩)
+      invFun := fun q => ⟨(q.1.1.1,q.1.2.1,q.2.1,f q.1.1.1 q.1.2.1 q.2.1,g q.1.1.1 q.1.2.1 q.2.1),q.1.1.2,q.1.2.2,q.2.2,rfl,rfl⟩
+      left_inv := by
+        rintro ⟨⟨x,y,z,w,t⟩,hx,hy,hz,hw,ht⟩
+        change w = f x y z at hw
+        change t = g x y z at ht
+        subst w t
+        rfl
+      right_inv := fun _ => rfl }
+
+theorem Conjectures.PaperProblems.MarkelDistinctNinthEleventhNonselfTwoFormQuintEven2 : (∀ (G : Type) [Group G] [Fintype G] [Nontrivial G], (∀ c d : ConjClasses G, Nat.card c.carrier = Nat.card d.carrier → c = d) → Even (Nat.card {p : G × G × G × G × G // p.1 ^ 9 = 1 ∧ p.2.1 ^ 11 = 1 ∧ p.2.2.1⁻¹ ≠ p.2.2.1 ∧ p.2.2.2.1 = p.1 * p.2.1 * p.2.2.1 ∧ p.2.2.2.2 = p.2.2.1 * p.2.1 * p.1}) ∧ 2 ≤ Nat.card {p : G × G × G × G × G // p.1 ^ 9 = 1 ∧ p.2.1 ^ 11 = 1 ∧ p.2.2.1⁻¹ ≠ p.2.2.1 ∧ p.2.2.2.1 = p.1 * p.2.1 * p.2.2.1 ∧ p.2.2.2.2 = p.2.2.1 * p.2.1 * p.1}) := by
+  intro G _ _ _ h
+  rw [fiveforms (P := fun x : G => x ^ 9 = 1)
+    (Q := fun y : G => y ^ 11 = 1) (R := fun z : G => z⁻¹ ≠ z)
+    (fun x y z => x * y * z) (fun x y z => z * y * x)]
+  have hp (k : ℕ) : 1 ≤ Nat.card {x : G // x ^ k = 1} :=
+    Nat.card_pos_iff.mpr ⟨⟨⟨1, one_pow _⟩⟩, inferInstance⟩
+  constructor
+  · exact Even.mul_left non_self_inv_even63 _
+  · have hABC := Nat.mul_pos (hp 9) (hp 11)
+    exact Nat.mul_le_mul hABC (non_self_inv_two_le63 h)
