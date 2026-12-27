@@ -1,0 +1,40 @@
+import Mathlib
+
+
+set_option maxHeartbeats 400000 in
+
+theorem Conjectures.Goldbach.RoughMobiusLeastFactorStripCertificate : (∀ (N0 N p s : ℕ), 4 ≤ N0 → N0 ≤ N → Even N → p ∈ (((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)) → s ∈ ((Finset.Icc 2 N).filter (fun s => s.Prime ∧ N < s ^ 6 ∧ s ^ 5 ≤ N)) → (∑ s ∈ ((Finset.Icc 2 N).filter (fun s => s.Prime ∧ N < s ^ 6 ∧ s ^ 5 ≤ N)), max 0 (-(∑ p ∈ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)), (ArithmeticFunction.moebius (N - p) : ℝ)))) ≤ (((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => N < (N - p).minFac ^ 5)).card : ℝ) / 6 → 4 ≤ N0 ∧ N0 ≤ N ∧ 4 ≤ N ∧ Even N ∧ N % 2 = 0 ∧ p ∈ ((Finset.range N).filter Nat.Prime) ∧ Nat.Prime p ∧ 2 ≤ p ∧ p < N ∧ N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p ∧ N < 3 * (N - p) ∧ 3 * (N - p) < 2 * N ∧ N - p < N ∧ (((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).Nonempty ∧ 1 ≤ (((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).card ∧ (((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).card ≤ N ∧ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => N < (N - p).minFac ^ 5)).card ≤ (((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).card ∧ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => N < (N - p).minFac ^ 5)).card ≤ N ∧ Nat.Prime s ∧ 2 ≤ s ∧ N < s ^ 6 ∧ s ^ 5 ≤ N ∧ s ^ 5 < s ^ 6 ∧ s ≤ N ∧ ((Finset.Icc 2 N).filter (fun s => s.Prime ∧ N < s ^ 6 ∧ s ^ 5 ≤ N)).Nonempty ∧ 1 ≤ ((Finset.Icc 2 N).filter (fun s => s.Prime ∧ N < s ^ 6 ∧ s ^ 5 ≤ N)).card ∧ ((Finset.Icc 2 N).filter (fun s => s.Prime ∧ N < s ^ 6 ∧ s ^ 5 ≤ N)).card ≤ N ∧ Nat.Prime (N - p).minFac ∧ 2 ≤ (N - p).minFac ∧ (N - p).minFac ∣ N - p ∧ (N - p).minFac ≤ N - p ∧ |(ArithmeticFunction.moebius (N - p) : ℝ)| ≤ 1 ∧ -1 ≤ (ArithmeticFunction.moebius (N - p) : ℝ) ∧ (ArithmeticFunction.moebius (N - p) : ℝ) ≤ 1 ∧ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)) ⊆ (((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)) ∧ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)).card ≤ (((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).card ∧ |(∑ p ∈ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)), (ArithmeticFunction.moebius (N - p) : ℝ))| ≤ (((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)).card : ℝ) ∧ 0 ≤ max 0 (-(∑ p ∈ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)), (ArithmeticFunction.moebius (N - p) : ℝ))) ∧ max 0 (-(∑ p ∈ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)), (ArithmeticFunction.moebius (N - p) : ℝ))) ≤ (((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => N < (N - p).minFac ^ 5)).card : ℝ) / 6 ∧ -((∑ p ∈ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)), (ArithmeticFunction.moebius (N - p) : ℝ))) ≤ (((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => N < (N - p).minFac ^ 5)).card : ℝ) / 6 ∧ -((((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => N < (N - p).minFac ^ 5)).card : ℝ) / 6) ≤ (∑ p ∈ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)), (ArithmeticFunction.moebius (N - p) : ℝ)) ∧ (∑ s ∈ ((Finset.Icc 2 N).filter (fun s => s.Prime ∧ N < s ^ 6 ∧ s ^ 5 ≤ N)), max 0 (-(∑ p ∈ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)), (ArithmeticFunction.moebius (N - p) : ℝ)))) ≤ (((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => N < (N - p).minFac ^ 5)).card : ℝ) / 6 ∧ 0 ≤ (∑ s ∈ ((Finset.Icc 2 N).filter (fun s => s.Prime ∧ N < s ^ 6 ∧ s ^ 5 ≤ N)), max 0 (-(∑ p ∈ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)), (ArithmeticFunction.moebius (N - p) : ℝ)))) ∧ 6 * (∑ s ∈ ((Finset.Icc 2 N).filter (fun s => s.Prime ∧ N < s ^ 6 ∧ s ^ 5 ≤ N)), max 0 (-(∑ p ∈ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)), (ArithmeticFunction.moebius (N - p) : ℝ)))) ≤ (((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => N < (N - p).minFac ^ 5)).card : ℝ) ∧ (∑ s ∈ ((Finset.Icc 2 N).filter (fun s => s.Prime ∧ N < s ^ 6 ∧ s ^ 5 ≤ N)), max 0 (-(∑ p ∈ ((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => (N - p).minFac = s)), (ArithmeticFunction.moebius (N - p) : ℝ)))) ≤ (((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => N < (N - p).minFac ^ 5)).card : ℝ) ∧ 0 ≤ (((((Finset.range N).filter Nat.Prime).filter (fun p => N < 3 * p ∧ 3 * p < 2 * N ∧ 1 < N - p)).filter (fun p => N < (N - p).minFac ^ 5)).card : ℝ) / 6 ∧ (∃ d : ℕ, p + d = N ∧ 1 < d)) := by
+  intro N0 N p s h0 hn he hp hs H
+  obtain ⟨hp0,h1,h2,h3⟩ := Finset.mem_filter.mp hp
+  obtain ⟨hr,pr⟩ := Finset.mem_filter.mp hp0
+  have pn := Finset.mem_range.mp hr
+  obtain ⟨hi,ps,h6,h5⟩ := Finset.mem_filter.mp hs
+  have sn := (Finset.mem_Icc.mp hi).2
+  let I := ((Finset.range N).filter Nat.Prime).filter (fun p => N < 3*p ∧ 3*p < 2*N ∧ 1 < N-p)
+  let M := I.filter (fun p => N < (N-p).minFac ^ 5)
+  let F := (Finset.Icc 2 N).filter (fun s => s.Prime ∧ N < s^6 ∧ s^5 ≤ N)
+  let R := fun s => I.filter (fun p => (N-p).minFac = s)
+  let w := fun p : ℕ => (ArithmeticFunction.moebius (N-p) : ℝ)
+  let L := fun s => max 0 (-(∑ p ∈ R s, w p))
+  have ci : I.card ≤ N := (Finset.card_filter_le _ _).trans ((Finset.card_filter_le _ _).trans_eq (Finset.card_range _))
+  have cm : M.card ≤ I.card := Finset.card_filter_le _ _
+  have cf : F.card ≤ N := (Finset.card_filter_le _ _).trans (by rw [Nat.card_Icc]; omega)
+  have mp := Nat.minFac_prime (show N-p ≠ 1 by omega)
+  have md := Nat.minFac_dvd (N-p)
+  have hw (a : ℕ) : |w a| ≤ 1 := by
+    unfold w
+    exact_mod_cast (ArithmeticFunction.abs_moebius_le_one (n := N-a))
+  have su : |∑ a ∈ R s, w a| ≤ ((R s).card : ℝ) := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    simpa using (Finset.sum_le_sum (s := R s) (fun a _ => hw a))
+  have lp (a) (_ : a ∈ F) : 0 ≤ L a := le_max_left _ _
+  have ls : L s ≤ (M.card:ℝ)/6 := (Finset.single_le_sum lp hs).trans H
+  have lt : -(∑ a ∈ R s, w a) ≤ (M.card:ℝ)/6 := (le_max_right _ _).trans ls
+  refine ⟨h0,hn,h0.trans hn,he,Nat.even_iff.mp he,hp0,pr,pr.two_le,pn,h1,h2,h3,
+    by omega,by omega,by omega,⟨p,hp⟩,Finset.card_pos.mpr ⟨p,hp⟩,ci,cm,cm.trans ci,
+    ps,ps.two_le,h6,h5,h5.trans_lt h6,sn,⟨s,hs⟩,Finset.card_pos.mpr ⟨s,hs⟩,cf,
+    mp,mp.two_le,md,Nat.le_of_dvd (by omega) md,hw p,(abs_le.mp (hw p)).1,(abs_le.mp (hw p)).2,
+    Finset.filter_subset _ _,Finset.card_filter_le _ _,su,lp s hs,ls,lt,neg_le.mp lt,
+    H,Finset.sum_nonneg lp,?_,H.trans (div_le_self (by positivity) (by norm_num)),by positivity,⟨N-p,by omega,h3⟩⟩
+  rw [mul_comm]
+  exact (le_div_iff₀ (by norm_num : (0:ℝ) < 6)).mp H
