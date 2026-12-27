@@ -1,0 +1,208 @@
+import Mathlib
+import Conjectures.Bsd.ClosureHwPFiniteSource
+import Conjectures.Bsd.ClosureHwEllSeparationSource
+import Conjectures.Bsd.ClosureHwEtaTaxlogCost
+import Conjectures.Bsd.ClosureHwCTaxlogSource
+import Conjectures.Bsd.ClosureHwKElimAssembly
+
+/- Full bm mu source from given b and m floors denominator derived uniform delta k cap derived uniform eta floor and N cap uniform tax cap C prime, no step cover. Given positive floors beta below every slot b and nu below every slot m, mu as beta times nu covers every slot b m with no zero slot exception; for any cap K0 on k, any denominator D at least one such that every slot ell is a natural multiple of the inverse of D, and any cap N0 on N, the derived eta0 as the inverse of twice K0 lies below eta and the derived delta as the inverse of D is positive, below every ell, and distinct ell values are delta separated giving the distinct length count, where eta0 depends only on K0 and delta only on D, taxLog is at most the log of twice N over eta0 delta and also at most the uniform cap log of four K0 N0 over delta which depends only on K0, N0 and D and is nonnegative, and the former tax cap enters the explicit C prime. The floors beta and nu are inputs and no uniform floors, k cap, denominator quantization, N cap or uniform bounds in real layouts is proved and uniform Budgets is not proved. -/
+
+noncomputable section
+
+open MeasureTheory Real
+open Conjectures.Bsd.SeedTests.Window
+open OAI.NumberTheory.RankCircuits.Assembly
+open Conjectures.Bsd.UpperAirBudgetV1.LedgerAir
+
+theorem Conjectures.Bsd.ClosureHwBmFullBfloorMfloorMuDenomKcapNcapEtafloorCprime :
+    (∀ {I E : Type} [Fintype I] [Fintype E] {S : Set Nat.Primes} (L : OAI.NumberTheory.RankCircuits.Assembly.Layout I E), L.Legal S → (∀ j : I × Bool, 0 ≤ (L.slot j).b * (L.slot j).m) → S.Finite → (∃ j : I × Bool, 0 < (L.slot j).b * (L.slot j).m) → (∃ β ν : ℝ, 0 < β ∧ (∀ j : I × Bool, β ≤ (L.slot j).b) ∧ 0 < ν ∧ (∀ j : I × Bool, ν ≤ (L.slot j).m)) → ∃ μ : ℝ, 0 < μ ∧ (∀ j : I × Bool, μ ≤ (L.slot j).b * (L.slot j).m) ∧ ∃ P : ℝ, 2 ≤ P ∧ (L.ret.p.val : ℝ) ≤ P ∧ (∀ p ∈ S, (p.val : ℝ) ≤ P) ∧ ∃ k : ℕ, 5 ≤ k ∧ L.d.η = (2 * (k : ℝ))⁻¹ ∧ ∃ β ν : ℝ, 0 < β ∧ (∀ j : I × Bool, β ≤ (L.slot j).b) ∧ 0 < ν ∧ (∀ j : I × Bool, ν ≤ (L.slot j).m) ∧ μ = β * ν ∧ ∀ K0 : ℝ, ∀ D : ℕ, ∀ N0 : ℝ, 0 < K0 → (k : ℝ) ≤ K0 → 1 ≤ D → (L.d.N : ℝ) ≤ N0 → (∀ j : I × Bool, ∃ n : ℕ, (L.slot j).ℓ = (n : ℝ) * (1 / (D : ℝ))) → ∃ η0 : ℝ, 0 < η0 ∧ η0 ≤ L.d.η ∧ η0 = 1 / (2 * K0) ∧ ∃ δ : ℝ, 0 < δ ∧ δ = 1 / (D : ℝ) ∧ (∀ j : I × Bool, δ ≤ (L.slot j).ℓ) ∧ (∀ i : I, δ ≤ (L.slot (i, false)).ℓ) ∧ (∀ j : I × Bool, 0 ≤ (L.slot j).taxLog L.d ∧ (L.slot j).taxLog L.d ≤ Real.log (2 * (L.d.N : ℝ) / (η0 * δ))) ∧ 0 ≤ Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) ∧ ((Finset.univ.image (fun j : I × Bool => (L.slot j).ℓ)).card : ℝ) ≤ 1 / (10 * δ) + 1 ∧ (∀ j : I × Bool, (L.slot j).taxLog L.d ≤ Real.log (4 * K0 * N0 / δ)) ∧ 0 ≤ Real.log (4 * K0 * N0 / δ) ∧ ∃ K B : ℝ, 0 ≤ K ∧ 0 ≤ B ∧ (∀ j : I × Bool, (L.slot j).b * (L.slot j).m ≤ K) ∧ (∀ j : I × Bool, (L.slot j).b ≤ B) ∧ 0 ≤ (((Finset.univ : Finset (I × Bool)).card : ℝ) * (K ^ 2 * Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) / 10 + (K * (B / (L.d.N : ℝ) + 2)) / (10 * (L.d.N : ℝ)) + 1 / (L.d.N : ℝ))) ∧ L.cost ≤ (((Finset.univ : Finset (I × Bool)).card : ℝ) * (K ^ 2 * Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) / 10 + (K * (B / (L.d.N : ℝ) + 2)) / (10 * (L.d.N : ℝ)) + 1 / (L.d.N : ℝ))) * (L.d.N : ℝ) ∧ (((Finset.univ : Finset (I × Bool)).card : ℝ) * (K ^ 2 * Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) / 10 + (K * (B / (L.d.N : ℝ) + 2)) / (10 * (L.d.N : ℝ)) + 1 / (L.d.N : ℝ))) ≤ ((2 * Real.log P) / δ) * (K ^ 2 * Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) / 10 + (K * (B / (L.d.N : ℝ) + 2)) / (10 * (L.d.N : ℝ)) + 1 / (L.d.N : ℝ)) ∧ (∀ j : I × Bool, (L.slot j).b * (L.slot j).m ≤ (Real.sqrt ((((Finset.univ : Finset (I × Bool)).card : ℝ) * (K ^ 2 * Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) / 10 + (K * (B / (L.d.N : ℝ) + 2)) / (10 * (L.d.N : ℝ)) + 1 / (L.d.N : ℝ))) / (δ * Real.log (200 * (L.d.N : ℝ))))) ∧ (L.slot j).m ≤ (Real.sqrt ((((Finset.univ : Finset (I × Bool)).card : ℝ) * (K ^ 2 * Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) / 10 + (K * (B / (L.d.N : ℝ) + 2)) / (10 * (L.d.N : ℝ)) + 1 / (L.d.N : ℝ))) / (δ * Real.log (200 * (L.d.N : ℝ))))) / 1000) ∧ (∀ j : I × Bool, (L.slot j).b ≤ (Real.sqrt ((((Finset.univ : Finset (I × Bool)).card : ℝ) * (K ^ 2 * Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) / 10 + (K * (B / (L.d.N : ℝ) + 2)) / (10 * (L.d.N : ℝ)) + 1 / (L.d.N : ℝ))) / (δ * Real.log (200 * (L.d.N : ℝ))))) / ν) ∧ (∑ a, Conjectures.Bsd.SeedTests.Window.weight (L.step a).q * min (L.slot (L.step a).low).ℓ (L.slot (L.step a).high).ℓ * (((L.slot (L.step a).low).m * (L.slot (L.step a).low).b * (L.slot (L.step a).high).m * (L.slot (L.step a).high).b) + (2 + 2 * (L.d.η ^ 2 / 3)) * ((L.slot (L.step a).low).m * (L.slot (L.step a).high).m))) / Real.sqrt L.cover ≤ ((2 * Real.log P) / δ) ^ 2 * ((S.ncard : ℝ) - 1) * (2 * Real.exp (-1)) * (451 / 150) * (Real.sqrt 2 * (Real.sqrt ((((Finset.univ : Finset (I × Bool)).card : ℝ) * (K ^ 2 * Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) / 10 + (K * (B / (L.d.N : ℝ) + 2)) / (10 * (L.d.N : ℝ)) + 1 / (L.d.N : ℝ))) / (δ * Real.log 200)))) ∧ (∑ j, (L.slot j).b * (L.slot j).m) ≤ ((2 * Real.log P) / δ) * (Real.sqrt ((((Finset.univ : Finset (I × Bool)).card : ℝ) * (K ^ 2 * Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) / 10 + (K * (B / (L.d.N : ℝ) + 2)) / (10 * (L.d.N : ℝ)) + 1 / (L.d.N : ℝ))) / (δ * Real.log 200))) ∧ (∑ j, ((L.slot j).b * (L.slot j).m) ^ 2) ≤ (((Finset.univ : Finset (I × Bool)).card : ℝ) * (K ^ 2 * Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) / 10 + (K * (B / (L.d.N : ℝ) + 2)) / (10 * (L.d.N : ℝ)) + 1 / (L.d.N : ℝ))) / (δ * Real.log (200 * (L.d.N : ℝ))) ∧ ((Finset.univ : Finset (I × Bool)).card : ℝ) ≤ (2 * Real.log P) / δ ∧ ((Finset.univ : Finset E).card : ℝ) ≤ ((2 * Real.log P) / δ) ^ 2 * ((S.ncard : ℝ) - 1)) := by
+  intro I E _ _ S L hL hnn hS hslot hfloors
+  classical
+  obtain ⟨P, hP2, hretP, hcapP, -⟩ :=
+    Conjectures.Bsd.ClosureHwPFiniteSource L hL hS
+  obtain ⟨ksep, -, -, hsep_fun⟩ :=
+    Conjectures.Bsd.ClosureHwEllSeparationSource L hL
+  obtain ⟨k, hk5, hketa, htax, -, -, -⟩ :=
+    Conjectures.Bsd.ClosureHwEtaTaxlogCost L hL
+  obtain ⟨-, -, -, hcfun⟩ :=
+    Conjectures.Bsd.ClosureHwCTaxlogSource L hL
+  obtain ⟨-, -, -, -, hkfun⟩ :=
+    Conjectures.Bsd.ClosureHwKElimAssembly L hL
+  obtain ⟨j0, hj0⟩ := hslot
+  obtain ⟨β, ν, hβ, hbfloor, hν, hmfloor⟩ :=
+    hfloors
+  have hfull : ∀ j : I × Bool,
+      β * ν ≤ (L.slot j).b * (L.slot j).m := by
+    intro j
+    exact mul_le_mul (hbfloor j) (hmfloor j) hν.le
+      (le_trans hβ.le (hbfloor j))
+  refine ⟨β * ν, mul_pos hβ hν, hfull, P, hP2, hretP,
+    hcapP, k, hk5, hketa, β, ν, hβ, hbfloor, hν,
+    hmfloor, rfl,
+    fun K0 D N0 hK0pos hkK0in hD hNcap hgrid => ?_⟩
+  set δ : ℝ := 1 / (D : ℝ) with hδdef
+  have hδ : 0 < δ := by
+    rw [hδdef]
+    exact div_pos one_pos
+      (by exact_mod_cast lt_of_lt_of_le zero_lt_one hD)
+  have hgrid' : ∀ j : I × Bool,
+      ∃ n : ℕ, (L.slot j).ℓ = (n : ℝ) * δ :=
+    fun j => hgrid j
+  have hall : ∀ j : I × Bool, δ ≤ (L.slot j).ℓ := by
+    intro j
+    obtain ⟨n, hn⟩ := hgrid' j
+    have hℓ := (L.slot j).pos
+    have hn1 : 1 ≤ n := by
+      rcases Nat.eq_zero_or_pos n with h | h
+      · rw [h] at hn
+        simp at hn
+        rw [hn] at hℓ
+        exact absurd hℓ (lt_irrefl 0)
+      · exact h
+    have hn1r : (1 : ℝ) ≤ (n : ℝ) := by
+      exact_mod_cast hn1
+    rw [hn]
+    have h := mul_le_mul_of_nonneg_right hn1r hδ.le
+    simpa using h
+  have hfalse : ∀ i : I, δ ≤ (L.slot (i, false)).ℓ :=
+    fun i => hall (i, false)
+  have hsep : ∀ j1 j2 : I × Bool,
+      (L.slot j1).ℓ ≠ (L.slot j2).ℓ →
+      δ ≤ |(L.slot j1).ℓ - (L.slot j2).ℓ| := by
+    intro j1 j2 hne
+    obtain ⟨n1, hn1⟩ := hgrid' j1
+    obtain ⟨n2, hn2⟩ := hgrid' j2
+    have hnn : n1 ≠ n2 := by
+      intro h
+      apply hne
+      rw [hn1, hn2, h]
+    have h1 : (1 : ℝ) ≤ |(n1 : ℝ) - (n2 : ℝ)| := by
+      have hz : (1 : ℤ) ≤ |(n1 : ℤ) - (n2 : ℤ)| := by
+        exact Int.one_le_abs (sub_ne_zero.mpr
+          (by exact_mod_cast hnn))
+      exact_mod_cast hz
+    rw [hn1, hn2]
+    have hdiff : (n1 : ℝ) * δ - (n2 : ℝ) * δ =
+        ((n1 : ℝ) - (n2 : ℝ)) * δ := by ring
+    rw [hdiff, abs_mul, abs_of_pos hδ]
+    exact le_mul_of_one_le_left hδ.le h1
+  set η0 : ℝ := 1 / (2 * K0) with hη0def
+  have hη0 : 0 < η0 := by
+    rw [hη0def]
+    exact div_pos one_pos (mul_pos (by norm_num) hK0pos)
+  have hkK0 : (k : ℝ) ≤ K0 := hkK0in
+  have hk_pos : (0 : ℝ) < (k : ℝ) := by
+    exact_mod_cast (lt_of_lt_of_le (by norm_num) hk5)
+  have hηfloor : η0 ≤ L.d.η := by
+    rw [hketa, hη0def, one_div]
+    exact inv_anti₀ (mul_pos (by norm_num) hk_pos)
+      (by linarith only [hkK0in])
+  have hN_pos : (0 : ℝ) < (L.d.N : ℝ) := by
+    exact_mod_cast (lt_of_lt_of_le zero_lt_one L.d.pos)
+  have htaxb : ∀ j : I × Bool,
+      0 ≤ (L.slot j).taxLog L.d ∧
+      (L.slot j).taxLog L.d ≤
+        Real.log (4 * K0 * (L.d.N : ℝ) / δ) := by
+    intro j
+    constructor
+    · have h200 : (0 : ℝ) < Real.log 200 :=
+        Real.log_pos (by norm_num)
+      linarith only [(htax j).1, h200]
+    · rw [(htax j).2]
+      apply Real.log_le_log _ _
+      · exact div_pos (by positivity) (L.slot j).pos
+      · rw [div_le_div_iff₀ (L.slot j).pos hδ]
+        have hK0_pos : (0 : ℝ) < K0 :=
+          lt_of_lt_of_le hk_pos hkK0
+        have h1 : (k : ℝ) * δ ≤ K0 * (L.slot j).ℓ :=
+          mul_le_mul hkK0 (hall j) hδ.le hK0_pos.le
+        have h2 := mul_le_mul_of_nonneg_left h1
+          (show (0 : ℝ) ≤ 4 * (L.d.N : ℝ) by positivity)
+        have h3 : 4 * (k : ℝ) * (L.d.N : ℝ) * δ =
+            (4 * (L.d.N : ℝ)) * ((k : ℝ) * δ) := by ring
+        have h4 : 4 * K0 * (L.d.N : ℝ) * (L.slot j).ℓ =
+            (4 * (L.d.N : ℝ)) * (K0 * (L.slot j).ℓ) := by
+          ring
+        rw [h3, h4]
+        exact h2
+  have hT0 : (0 : ℝ) ≤
+      Real.log (4 * K0 * (L.d.N : ℝ) / δ) := by
+    have h200 : (0 : ℝ) < Real.log 200 :=
+      Real.log_pos (by norm_num)
+    linarith only [(htax j0).1, (htaxb j0).2, h200]
+  have heqT : Real.log (4 * K0 * (L.d.N : ℝ) / δ) =
+      Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) := by
+    congr 1
+    rw [hη0def]
+    field_simp [hK0pos.ne', hδ.ne']
+    ring
+  have hmono :
+      Real.log (4 * K0 * (L.d.N : ℝ) / δ) ≤
+        Real.log (4 * K0 * N0 / δ) := by
+    apply Real.log_le_log
+    · exact div_pos
+        (mul_pos (mul_pos (by norm_num) hK0pos) hN_pos)
+        hδ
+    · rw [div_le_div_iff₀ hδ hδ]
+      exact mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_left hNcap
+          (mul_pos (by norm_num) hK0pos).le) hδ.le
+  have hncap : ∀ j : I × Bool,
+      (L.slot j).taxLog L.d ≤
+        Real.log (4 * K0 * N0 / δ) :=
+    fun j => le_trans (htaxb j).2 hmono
+  have hncap0 : (0 : ℝ) ≤
+      Real.log (4 * K0 * N0 / δ) :=
+    le_trans hT0 hmono
+  rw [heqT] at htaxb hT0
+  set K : ℝ := ∑ j, |(L.slot j).b * (L.slot j).m|
+    with hKdef
+  set B : ℝ := ∑ j, |(L.slot j).b| with hBdef
+  have hKnn : (0 : ℝ) ≤ K :=
+    Finset.sum_nonneg fun j _ => abs_nonneg _
+  have hBnn : (0 : ℝ) ≤ B :=
+    Finset.sum_nonneg fun j _ => abs_nonneg _
+  have hcapK : ∀ j : I × Bool,
+      (L.slot j).b * (L.slot j).m ≤ K := by
+    intro j
+    rw [hKdef]
+    exact le_trans (le_abs_self _)
+      (Finset.single_le_sum
+        (f := fun j : I × Bool =>
+          |(L.slot j).b * (L.slot j).m|)
+        (fun j _ => abs_nonneg _)
+        (Finset.mem_univ j))
+  have hcapB : ∀ j : I × Bool, (L.slot j).b ≤ B := by
+    intro j
+    rw [hBdef]
+    exact le_trans (le_abs_self _)
+      (Finset.single_le_sum
+        (f := fun j : I × Bool => |(L.slot j).b|)
+        (fun j _ => abs_nonneg _)
+        (Finset.mem_univ j))
+  obtain ⟨hC0, -, hcost, hCbound, -, -, -,
+    -⟩ := hcfun δ K B _ P hδ hKnn hBnn hT0 hfalse
+    ⟨j0, hj0⟩ hS hretP hcapK hcapB htaxb
+  obtain ⟨-, -, -, htypes, -, -, -⟩ :=
+    hsep_fun δ _ P hδ hsep hall hfalse ⟨j0, hj0⟩ hS hretP
+      hcost
+  obtain ⟨-, hcaps, hRb, hW, hQ, hcard, hcarde⟩ :=
+    hkfun δ _ P hδ hall hfalse ⟨j0, hj0⟩ hS hretP hcost
+  have hbcap : ∀ j : I × Bool, (L.slot j).b ≤
+      (Real.sqrt ((((Finset.univ : Finset (I × Bool)).card : ℝ) * (K ^ 2 * Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) / 10 + (K * (B / (L.d.N : ℝ) + 2)) / (10 * (L.d.N : ℝ)) + 1 / (L.d.N : ℝ))) / (δ * Real.log (200 * (L.d.N : ℝ))))) / ν := by
+    intro j
+    have hmν := hmfloor j
+    have hmpos : (0 : ℝ) < (L.slot j).m :=
+      lt_of_lt_of_le hν hmν
+    have hbnn : (0 : ℝ) ≤ (L.slot j).b :=
+      nonneg_of_mul_nonneg_left (hnn j) hmpos
+    rw [le_div_iff₀ hν]
+    calc (L.slot j).b * ν ≤
+          (L.slot j).b * (L.slot j).m :=
+        mul_le_mul_of_nonneg_left hmν hbnn
+      _ ≤ (Real.sqrt ((((Finset.univ : Finset (I × Bool)).card : ℝ) * (K ^ 2 * Real.log (2 * (L.d.N : ℝ) / (η0 * δ)) / 10 + (K * (B / (L.d.N : ℝ) + 2)) / (10 * (L.d.N : ℝ)) + 1 / (L.d.N : ℝ))) / (δ * Real.log (200 * (L.d.N : ℝ))))) := (hcaps j).1
+  exact ⟨η0, hη0, hηfloor, hη0def, δ, hδ, hδdef,
+    hall, hfalse, htaxb, hT0,
+    htypes, hncap, hncap0, K, B,
+    hKnn, hBnn, hcapK, hcapB, hC0, hcost, hCbound,
+    hcaps, hbcap, hRb, hW, hQ, hcard, hcarde⟩
