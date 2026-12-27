@@ -1,0 +1,4 @@
+import Mathlib
+
+theorem Conjectures.PrimeCertificates.Plucker72111724171149803249836270302570562573 : ∃ a b c d e f g h i j : ℤ, 10 ^ 11 < a ∧ 10 ^ 11 < b ∧ 10 ^ 11 < c ∧ 10 ^ 11 < d ∧ 10 ^ 11 < e ∧ 10 ^ 11 < f ∧ 10 ^ 11 < g ∧ 10 ^ 11 < h ∧ 10 ^ 11 < i ∧ 10 ^ 11 < j ∧ a * h - b * f + c * e = 0 ∧ a * i - b * g + d * e = 0 ∧ a * j - c * g + d * f = 0 ∧ b * j - c * i + d * h = 0 ∧ e * j - f * i + g * h = 0 ∧ a ^ 3 + b ^ 3 + c ^ 3 + d ^ 3 + e ^ 3 + f ^ 3 + g ^ 3 + h ^ 3 + i ^ 3 + j ^ 3 = 72111724171149803249836270302570562573763 :=
+  ⟨9572531398313, 16536092497110, 25080946404501, 31924968397877, 6822766630746, 14855972406587, 21873346606396, 7786685313648, 15030828068886, 7764694753069, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num⟩
