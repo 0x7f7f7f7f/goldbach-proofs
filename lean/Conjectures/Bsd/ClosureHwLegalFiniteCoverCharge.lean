@@ -1,0 +1,404 @@
+import Mathlib
+import Conjectures.Goldbach.BsdClosureExportArithTests
+import Conjectures.Bsd.ClosureDotPort02.AssemblyLayout
+
+noncomputable section
+
+open OAI.NumberTheory.RankCircuits.Assembly
+open MeasureTheory
+
+theorem Conjectures.Bsd.ClosureHwLegalFiniteCoverCharge : ∀ {I E : Type} [Fintype I] [Fintype E] (S : Set Nat.Primes) (L : OAI.NumberTheory.RankCircuits.Assembly.Layout I E), L.Legal S → (L.cover = 2 * (1 + Real.exp (-L.ret.gap)) * (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b * (1 - Real.exp (-(L.slot (i, false)).ℓ)) * Real.exp (-(L.slot (i, false)).x / 2)) * (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b * (L.slot (i, false)).ℓ * Real.exp ((L.slot (i, false)).x / 2))) ∧ (L.mass = (1 + Real.exp (-L.ret.gap / 2)) * ∑ i, (L.slot (i, false)).m * (1 - Real.exp (-(L.slot (i, false)).ℓ))) ∧ (L.cover ≤ 2 * (1 + Real.exp (-L.ret.gap)) * Real.sqrt (L.ret.p.val : ℝ) * (∑ i, (L.slot (i, false)).b * ((L.slot (i, false)).mass + (L.slot (i, true)).mass)) * (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b * (L.slot (i, false)).ℓ)) := by
+  have hband : ∀ (q : OAI.NumberTheory.RankCircuits.Assembly.Strip) (c : ℝ),
+      (∫ t in q.band, c * Real.exp (-t)) =
+        c * (Real.exp (-q.x) - Real.exp (-(q.x + q.ℓ))) := by
+    intro q c
+    have hderiv : ∀ t ∈ Set.uIcc q.x (q.x + q.ℓ),
+        HasDerivAt (fun t => -Real.exp (-t)) (Real.exp (-t)) t := by
+      intro t _
+      simpa only [Pi.neg_def, Function.comp_def, mul_neg, mul_one, neg_neg]
+        using ((Real.hasDerivAt_exp (-t)).comp t (hasDerivAt_neg t)).neg
+    have hint : IntervalIntegrable (fun t => Real.exp (-t)) volume q.x (q.x + q.ℓ) :=
+      (by fun_prop : Continuous fun t : ℝ => Real.exp (-t)).intervalIntegrable _ _
+    unfold Strip.band
+    rw [← intervalIntegral.integral_of_le (by linarith only [q.pos]),
+      intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
+    ring
+  have hmassformula : ∀ q : OAI.NumberTheory.RankCircuits.Assembly.Strip,
+      q.mass = q.m * (1 - Real.exp (-q.ℓ)) := by
+    intro q
+    have hfun : (∫ t in q.band, q.f t) =
+        ∫ t in q.band, (q.m * Real.exp q.x) * Real.exp (-t) := by
+      apply setIntegral_congr_fun measurableSet_Ioc
+      intro t _
+      unfold Strip.f
+      rw [show q.x - t = q.x + (-t) by ring, Real.exp_add]
+      ring
+    unfold Strip.mass
+    rw [hfun, hband]
+    have h1 : Real.exp q.x * Real.exp (-q.x) = 1 := by
+      rw [← Real.exp_add]; simp
+    have h2 : Real.exp q.x * Real.exp (-(q.x + q.ℓ)) = Real.exp (-q.ℓ) := by
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    calc q.m * Real.exp q.x * (Real.exp (-q.x) - Real.exp (-(q.x + q.ℓ)))
+        = q.m * (Real.exp q.x * Real.exp (-q.x) -
+            Real.exp q.x * Real.exp (-(q.x + q.ℓ))) := by ring
+      _ = q.m * (1 - Real.exp (-q.ℓ)) := by rw [h1, h2]
+  have hmomentplus : ∀ q : OAI.NumberTheory.RankCircuits.Assembly.Strip,
+      q.moment (1 / 2) = q.m * q.b * Real.exp (q.x / 2) * q.ℓ := by
+    intro q
+    have hfun : (∫ t in q.band, q.f t * q.bankAt t * Real.exp ((1 / 2) * t)) =
+        ∫ _t in q.band, q.m * q.b * Real.exp (q.x / 2) := by
+      apply setIntegral_congr_fun measurableSet_Ioc
+      intro t _
+      have hexp : Real.exp (q.x - t) * Real.exp ((t - q.x) / 2) *
+          Real.exp ((1 / 2) * t) = Real.exp (q.x / 2) := by
+        rw [← Real.exp_add, ← Real.exp_add]
+        congr 1
+        ring
+      unfold Strip.f Strip.bankAt
+      calc q.m * Real.exp (q.x - t) * (q.b * Real.exp ((t - q.x) / 2)) *
+            Real.exp ((1 / 2) * t)
+          = (q.m * q.b) * (Real.exp (q.x - t) * Real.exp ((t - q.x) / 2) *
+              Real.exp ((1 / 2) * t)) := by ring
+        _ = q.m * q.b * Real.exp (q.x / 2) := by rw [hexp]
+    unfold Strip.moment
+    rw [hfun]
+    unfold Strip.band
+    rw [← intervalIntegral.integral_of_le (by linarith only [q.pos]),
+      intervalIntegral.integral_const]
+    simp only [smul_eq_mul]
+    ring
+  have hmomentminus : ∀ q : OAI.NumberTheory.RankCircuits.Assembly.Strip,
+      q.moment (-1 / 2) =
+        q.m * q.b * Real.exp (-q.x / 2) * (1 - Real.exp (-q.ℓ)) := by
+    intro q
+    have hfun : (∫ t in q.band, q.f t * q.bankAt t * Real.exp ((-1 / 2) * t)) =
+        ∫ t in q.band, (q.m * q.b * Real.exp (q.x / 2)) * Real.exp (-t) := by
+      apply setIntegral_congr_fun measurableSet_Ioc
+      intro t _
+      have hexp : Real.exp (q.x - t) * Real.exp ((t - q.x) / 2) *
+          Real.exp ((-1 / 2) * t) = Real.exp (q.x / 2) * Real.exp (-t) := by
+        rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
+        congr 1
+        ring
+      unfold Strip.f Strip.bankAt
+      calc q.m * Real.exp (q.x - t) * (q.b * Real.exp ((t - q.x) / 2)) *
+            Real.exp ((-1 / 2) * t)
+          = (q.m * q.b) * (Real.exp (q.x - t) * Real.exp ((t - q.x) / 2) *
+              Real.exp ((-1 / 2) * t)) := by ring
+        _ = q.m * q.b * Real.exp (q.x / 2) * Real.exp (-t) := by
+            rw [hexp]; ring
+    unfold Strip.moment
+    rw [hfun, hband]
+    have h1 : Real.exp (q.x / 2) * Real.exp (-q.x) = Real.exp (-q.x / 2) := by
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    have h2 : Real.exp (q.x / 2) * Real.exp (-(q.x + q.ℓ)) =
+        Real.exp (-q.x / 2) * Real.exp (-q.ℓ) := by
+      rw [← Real.exp_add, ← Real.exp_add]
+      congr 1
+      ring
+    calc q.m * q.b * Real.exp (q.x / 2) *
+          (Real.exp (-q.x) - Real.exp (-(q.x + q.ℓ)))
+        = q.m * q.b * (Real.exp (q.x / 2) * Real.exp (-q.x) -
+            Real.exp (q.x / 2) * Real.exp (-(q.x + q.ℓ))) := by ring
+      _ = q.m * q.b * Real.exp (-q.x / 2) * (1 - Real.exp (-q.ℓ)) := by
+          rw [h1, h2]; ring
+  intro I E _instI _instE S L hlegal
+  have hbpos : ∀ r : Strip, 0 < r.b := by
+    intro r
+    linarith only [r.bank, r.clip]
+  have hone : ∀ r : Strip, (0 : ℝ) ≤ 1 - Real.exp (-r.ℓ) := by
+    intro r
+    have h1 : Real.exp (-r.ℓ) ≤ 1 :=
+      Real.exp_le_one_iff.mpr (by linarith only [r.pos])
+    linarith only [h1]
+  have hminus : ∀ i : I, (L.slot (i, true)).moment (-1 / 2) +
+      (L.slot (i, false)).moment (-1 / 2) =
+      2 * ((L.slot (i, false)).m * (L.slot (i, false)).b *
+        Real.exp (-(L.slot (i, false)).x / 2) *
+        (1 - Real.exp (-(L.slot (i, false)).ℓ))) := by
+    intro i
+    set q := L.slot (i, false) with hqdef
+    set q' := L.slot (i, true) with hq'def
+    have hpair : L.ret.Pair q q' := hlegal.pairs i
+    have he1 : Real.exp (-L.ret.gap / 2) * Real.exp (-(q.x - L.ret.gap) / 2) =
+        Real.exp (-q.x / 2) := by
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    rw [hmomentminus, hmomentminus, hpair.x, hpair.ℓ, hpair.m, hpair.b]
+    calc q.m * Real.exp (-L.ret.gap / 2) * q.b *
+            Real.exp (-(q.x - L.ret.gap) / 2) * (1 - Real.exp (-q.ℓ)) +
+          q.m * q.b * Real.exp (-q.x / 2) * (1 - Real.exp (-q.ℓ))
+        = q.m * q.b * (Real.exp (-L.ret.gap / 2) *
+            Real.exp (-(q.x - L.ret.gap) / 2)) * (1 - Real.exp (-q.ℓ)) +
+          q.m * q.b * Real.exp (-q.x / 2) * (1 - Real.exp (-q.ℓ)) := by ring
+      _ = 2 * (q.m * q.b * Real.exp (-q.x / 2) *
+            (1 - Real.exp (-q.ℓ))) := by rw [he1]; ring
+  have hplus : ∀ i : I, (L.slot (i, true)).moment (1 / 2) +
+      (L.slot (i, false)).moment (1 / 2) =
+      (1 + Real.exp (-L.ret.gap)) * ((L.slot (i, false)).m *
+        (L.slot (i, false)).b * (L.slot (i, false)).ℓ *
+        Real.exp ((L.slot (i, false)).x / 2)) := by
+    intro i
+    set q := L.slot (i, false) with hqdef
+    set q' := L.slot (i, true) with hq'def
+    have hpair : L.ret.Pair q q' := hlegal.pairs i
+    have he2 : Real.exp (-L.ret.gap / 2) * Real.exp ((q.x - L.ret.gap) / 2) =
+        Real.exp (q.x / 2) * Real.exp (-L.ret.gap) := by
+      rw [← Real.exp_add, ← Real.exp_add]
+      congr 1
+      ring
+    rw [hmomentplus, hmomentplus, hpair.x, hpair.ℓ, hpair.m, hpair.b]
+    calc q.m * Real.exp (-L.ret.gap / 2) * q.b *
+            Real.exp ((q.x - L.ret.gap) / 2) * q.ℓ +
+          q.m * q.b * Real.exp (q.x / 2) * q.ℓ
+        = q.m * q.b * (Real.exp (-L.ret.gap / 2) *
+            Real.exp ((q.x - L.ret.gap) / 2)) * q.ℓ +
+          q.m * q.b * Real.exp (q.x / 2) * q.ℓ := by ring
+      _ = (1 + Real.exp (-L.ret.gap)) *
+            (q.m * q.b * q.ℓ * Real.exp (q.x / 2)) := by rw [he2]; ring
+  have hmasspair : ∀ i : I, (L.slot (i, false)).mass + (L.slot (i, true)).mass =
+      (1 + Real.exp (-L.ret.gap / 2)) *
+        ((L.slot (i, false)).m * (1 - Real.exp (-(L.slot (i, false)).ℓ))) := by
+    intro i
+    set q := L.slot (i, false) with hqdef
+    set q' := L.slot (i, true) with hq'def
+    have hpair : L.ret.Pair q q' := hlegal.pairs i
+    rw [hmassformula, hmassformula, hpair.ℓ, hpair.m]
+    ring
+  have hmomemtsum : ∀ a : ℝ, L.moment a =
+      ∑ i, ((L.slot (i, true)).moment a + (L.slot (i, false)).moment a) := by
+    intro a
+    unfold Layout.moment
+    rw [Fintype.sum_prod_type]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [Fintype.sum_bool]
+  have hU : L.moment (-1 / 2) = 2 * ∑ i, (L.slot (i, false)).m *
+      (L.slot (i, false)).b * (1 - Real.exp (-(L.slot (i, false)).ℓ)) *
+      Real.exp (-(L.slot (i, false)).x / 2) := by
+    rw [hmomemtsum, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [hminus i]
+    ring
+  have hV : L.moment (1 / 2) = (1 + Real.exp (-L.ret.gap)) *
+      ∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+        (L.slot (i, false)).ℓ * Real.exp ((L.slot (i, false)).x / 2) := by
+    rw [hmomemtsum, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [hplus i]
+  have hcoverexact : L.cover = 2 * (1 + Real.exp (-L.ret.gap)) *
+      (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+        (1 - Real.exp (-(L.slot (i, false)).ℓ)) *
+        Real.exp (-(L.slot (i, false)).x / 2)) *
+      (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+        (L.slot (i, false)).ℓ * Real.exp ((L.slot (i, false)).x / 2)) := by
+    unfold Layout.cover
+    rw [hU, hV]
+    ring
+  have hmassexact : L.mass = (1 + Real.exp (-L.ret.gap / 2)) *
+      ∑ i, (L.slot (i, false)).m * (1 - Real.exp (-(L.slot (i, false)).ℓ)) := by
+    have hsum : L.mass =
+        ∑ i, ((L.slot (i, true)).mass + (L.slot (i, false)).mass) := by
+      unfold Layout.mass
+      rw [Fintype.sum_prod_type]
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [Fintype.sum_bool]
+    rw [hsum, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i _
+    have hpairmass := hmasspair i
+    linarith only [hpairmass]
+  have hppos : (0 : ℝ) < (L.ret.p.val : ℝ) := by
+    exact_mod_cast L.ret.p.property.pos
+  have hexpsqrt : Real.exp
+      (Conjectures.Bsd.SeedTests.Window.logp L.ret.p / 2) =
+      Real.sqrt (L.ret.p.val : ℝ) := by
+    have hlogp : Conjectures.Bsd.SeedTests.Window.logp L.ret.p =
+        Real.log (L.ret.p.val : ℝ) := rfl
+    rw [hlogp, Real.sqrt_eq_rpow, Real.rpow_def_of_pos hppos]
+    congr 1
+    ring
+  have hAnonneg : ∀ i : I, (0 : ℝ) ≤ (L.slot (i, false)).m *
+      (L.slot (i, false)).b * (1 - Real.exp (-(L.slot (i, false)).ℓ)) := by
+    intro i
+    exact mul_nonneg (mul_nonneg (L.slot (i, false)).weight.le
+      (hbpos _).le) (hone _)
+  have hBnonneg : ∀ i : I, (0 : ℝ) ≤ (L.slot (i, false)).m *
+      (L.slot (i, false)).b * (L.slot (i, false)).ℓ := by
+    intro i
+    exact mul_nonneg (mul_nonneg (L.slot (i, false)).weight.le
+      (hbpos _).le) (L.slot (i, false)).pos.le
+  have hterm : ∀ i j : I, ((L.slot (i, false)).m * (L.slot (i, false)).b *
+        (1 - Real.exp (-(L.slot (i, false)).ℓ)) *
+        Real.exp (-(L.slot (i, false)).x / 2)) *
+      ((L.slot (j, false)).m * (L.slot (j, false)).b *
+        (L.slot (j, false)).ℓ * Real.exp ((L.slot (j, false)).x / 2)) ≤
+      Real.sqrt (L.ret.p.val : ℝ) *
+        (((L.slot (i, false)).m * (L.slot (i, false)).b *
+          (1 - Real.exp (-(L.slot (i, false)).ℓ))) *
+        ((L.slot (j, false)).m * (L.slot (j, false)).b *
+          (L.slot (j, false)).ℓ)) := by
+    intro i j
+    have hspan := hlegal.span j i
+    have hℓj := (L.slot (j, false)).pos
+    have hexple : Real.exp (((L.slot (j, false)).x -
+        (L.slot (i, false)).x) / 2) ≤ Real.sqrt (L.ret.p.val : ℝ) := by
+      have h1 : Real.exp (((L.slot (j, false)).x -
+          (L.slot (i, false)).x) / 2) ≤
+          Real.exp (Conjectures.Bsd.SeedTests.Window.logp L.ret.p / 2) :=
+        Real.exp_le_exp.mpr (by linarith only [hspan, hℓj])
+      rwa [hexpsqrt] at h1
+    have hexp : Real.exp (-(L.slot (i, false)).x / 2) *
+        Real.exp ((L.slot (j, false)).x / 2) =
+        Real.exp (((L.slot (j, false)).x - (L.slot (i, false)).x) / 2) := by
+      rw [← Real.exp_add]
+      congr 1
+      ring
+    have hAB : (0 : ℝ) ≤ ((L.slot (i, false)).m * (L.slot (i, false)).b *
+        (1 - Real.exp (-(L.slot (i, false)).ℓ))) *
+        ((L.slot (j, false)).m * (L.slot (j, false)).b *
+          (L.slot (j, false)).ℓ) :=
+      mul_nonneg (hAnonneg i) (hBnonneg j)
+    calc ((L.slot (i, false)).m * (L.slot (i, false)).b *
+            (1 - Real.exp (-(L.slot (i, false)).ℓ)) *
+            Real.exp (-(L.slot (i, false)).x / 2)) *
+          ((L.slot (j, false)).m * (L.slot (j, false)).b *
+            (L.slot (j, false)).ℓ * Real.exp ((L.slot (j, false)).x / 2))
+        = (((L.slot (i, false)).m * (L.slot (i, false)).b *
+            (1 - Real.exp (-(L.slot (i, false)).ℓ))) *
+          ((L.slot (j, false)).m * (L.slot (j, false)).b *
+            (L.slot (j, false)).ℓ)) *
+          (Real.exp (-(L.slot (i, false)).x / 2) *
+            Real.exp ((L.slot (j, false)).x / 2)) := by ring
+      _ = (((L.slot (i, false)).m * (L.slot (i, false)).b *
+            (1 - Real.exp (-(L.slot (i, false)).ℓ))) *
+          ((L.slot (j, false)).m * (L.slot (j, false)).b *
+            (L.slot (j, false)).ℓ)) *
+          Real.exp (((L.slot (j, false)).x -
+            (L.slot (i, false)).x) / 2) := by rw [hexp]
+      _ ≤ (((L.slot (i, false)).m * (L.slot (i, false)).b *
+            (1 - Real.exp (-(L.slot (i, false)).ℓ))) *
+          ((L.slot (j, false)).m * (L.slot (j, false)).b *
+            (L.slot (j, false)).ℓ)) *
+          Real.sqrt (L.ret.p.val : ℝ) :=
+          mul_le_mul_of_nonneg_left hexple hAB
+      _ = Real.sqrt (L.ret.p.val : ℝ) *
+          (((L.slot (i, false)).m * (L.slot (i, false)).b *
+            (1 - Real.exp (-(L.slot (i, false)).ℓ))) *
+          ((L.slot (j, false)).m * (L.slot (j, false)).b *
+            (L.slot (j, false)).ℓ)) := by ring
+  have hcross : (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+        (1 - Real.exp (-(L.slot (i, false)).ℓ)) *
+        Real.exp (-(L.slot (i, false)).x / 2)) *
+      (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+        (L.slot (i, false)).ℓ * Real.exp ((L.slot (i, false)).x / 2)) ≤
+      Real.sqrt (L.ret.p.val : ℝ) *
+        ((∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+          (1 - Real.exp (-(L.slot (i, false)).ℓ))) *
+        (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+          (L.slot (i, false)).ℓ)) := by
+    calc (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+            (1 - Real.exp (-(L.slot (i, false)).ℓ)) *
+            Real.exp (-(L.slot (i, false)).x / 2)) *
+          (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+            (L.slot (i, false)).ℓ * Real.exp ((L.slot (i, false)).x / 2))
+        = ∑ i, ∑ j, ((L.slot (i, false)).m * (L.slot (i, false)).b *
+            (1 - Real.exp (-(L.slot (i, false)).ℓ)) *
+            Real.exp (-(L.slot (i, false)).x / 2)) *
+            ((L.slot (j, false)).m * (L.slot (j, false)).b *
+              (L.slot (j, false)).ℓ *
+              Real.exp ((L.slot (j, false)).x / 2)) :=
+          Finset.sum_mul_sum _ _ _ _
+      _ ≤ ∑ i, ∑ j, Real.sqrt (L.ret.p.val : ℝ) *
+            (((L.slot (i, false)).m * (L.slot (i, false)).b *
+              (1 - Real.exp (-(L.slot (i, false)).ℓ))) *
+            ((L.slot (j, false)).m * (L.slot (j, false)).b *
+              (L.slot (j, false)).ℓ)) :=
+          Finset.sum_le_sum fun i _ =>
+            Finset.sum_le_sum fun j _ => hterm i j
+      _ = Real.sqrt (L.ret.p.val : ℝ) *
+            ((∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+              (1 - Real.exp (-(L.slot (i, false)).ℓ))) *
+            (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+              (L.slot (i, false)).ℓ)) := by
+          rw [Finset.sum_mul_sum, Finset.mul_sum]
+          apply Finset.sum_congr rfl
+          intro i _
+          rw [Finset.mul_sum]
+  have hAle : (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+        (1 - Real.exp (-(L.slot (i, false)).ℓ))) ≤
+      ∑ i, (L.slot (i, false)).b *
+        ((L.slot (i, false)).mass + (L.slot (i, true)).mass) := by
+    apply Finset.sum_le_sum
+    intro i _
+    have hm1e : (0 : ℝ) ≤ (L.slot (i, false)).m *
+        (1 - Real.exp (-(L.slot (i, false)).ℓ)) :=
+      mul_nonneg (L.slot (i, false)).weight.le (hone _)
+    have hfactor : (L.slot (i, false)).m *
+          (1 - Real.exp (-(L.slot (i, false)).ℓ)) ≤
+        (1 + Real.exp (-L.ret.gap / 2)) *
+          ((L.slot (i, false)).m *
+            (1 - Real.exp (-(L.slot (i, false)).ℓ))) := by
+      have hexpnn : (0 : ℝ) ≤ Real.exp (-L.ret.gap / 2) :=
+        (Real.exp_pos _).le
+      nlinarith only [hm1e, hexpnn]
+    calc (L.slot (i, false)).m * (L.slot (i, false)).b *
+          (1 - Real.exp (-(L.slot (i, false)).ℓ))
+        = (L.slot (i, false)).b * ((L.slot (i, false)).m *
+            (1 - Real.exp (-(L.slot (i, false)).ℓ))) := by ring
+      _ ≤ (L.slot (i, false)).b * ((1 + Real.exp (-L.ret.gap / 2)) *
+            ((L.slot (i, false)).m *
+              (1 - Real.exp (-(L.slot (i, false)).ℓ)))) :=
+          mul_le_mul_of_nonneg_left hfactor (hbpos _).le
+      _ = (L.slot (i, false)).b *
+            ((L.slot (i, false)).mass + (L.slot (i, true)).mass) := by
+          rw [hmasspair i]
+  have hBsum : (0 : ℝ) ≤ ∑ i, (L.slot (i, false)).m *
+      (L.slot (i, false)).b * (L.slot (i, false)).ℓ :=
+    Finset.sum_nonneg fun i _ => hBnonneg i
+  have hstep : (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+        (1 - Real.exp (-(L.slot (i, false)).ℓ)) *
+        Real.exp (-(L.slot (i, false)).x / 2)) *
+      (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+        (L.slot (i, false)).ℓ * Real.exp ((L.slot (i, false)).x / 2)) ≤
+      Real.sqrt (L.ret.p.val : ℝ) *
+        ((∑ i, (L.slot (i, false)).b *
+          ((L.slot (i, false)).mass + (L.slot (i, true)).mass)) *
+        (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+          (L.slot (i, false)).ℓ)) :=
+    hcross.trans (mul_le_mul_of_nonneg_left
+      (mul_le_mul_of_nonneg_right hAle hBsum) (Real.sqrt_nonneg _))
+  have hcoeff : (0 : ℝ) ≤ 2 * (1 + Real.exp (-L.ret.gap)) := by
+    have hexpnn : (0 : ℝ) ≤ Real.exp (-L.ret.gap) := (Real.exp_pos _).le
+    linarith only [hexpnn]
+  refine ⟨hcoverexact, hmassexact, ?_⟩
+  calc L.cover = (2 * (1 + Real.exp (-L.ret.gap))) *
+        ((∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+          (1 - Real.exp (-(L.slot (i, false)).ℓ)) *
+          Real.exp (-(L.slot (i, false)).x / 2)) *
+        (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+          (L.slot (i, false)).ℓ *
+          Real.exp ((L.slot (i, false)).x / 2))) := by
+        rw [hcoverexact]; ring
+    _ ≤ (2 * (1 + Real.exp (-L.ret.gap))) *
+        (Real.sqrt (L.ret.p.val : ℝ) *
+          ((∑ i, (L.slot (i, false)).b *
+            ((L.slot (i, false)).mass + (L.slot (i, true)).mass)) *
+          (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+            (L.slot (i, false)).ℓ))) :=
+        mul_le_mul_of_nonneg_left hstep hcoeff
+    _ = 2 * (1 + Real.exp (-L.ret.gap)) * Real.sqrt (L.ret.p.val : ℝ) *
+          (∑ i, (L.slot (i, false)).b *
+            ((L.slot (i, false)).mass + (L.slot (i, true)).mass)) *
+          (∑ i, (L.slot (i, false)).m * (L.slot (i, false)).b *
+            (L.slot (i, false)).ℓ) := by ring
