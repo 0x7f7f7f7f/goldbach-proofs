@@ -1,0 +1,72 @@
+import Conjectures.GaussianBeal.CubesFive.SieveDefs
+namespace CubesFive.Scan
+
+def j49p0 : List Task := [
+  (2413,1992759799993314836480,0),
+  (2414,2169804745594550353920,0),
+  (2415,31615269384140881920,0),
+  (2416,1771363405261734674432,0)]
+
+set_option maxRecDepth 65000 in
+set_option maxHeartbeats 0 in
+theorem ok49p0 : j49p0.all run = true := by decide +kernel
+
+def j49p1 : List Task := [
+  (2417,1875810043394781085696,0),
+  (2418,30462347879534034944,0),
+  (2432,35681192317648997026979405190311021358763474944,0),
+  (2433,151996839304769859411877476532059440991801066913792,0)]
+
+set_option maxRecDepth 65000 in
+set_option maxHeartbeats 0 in
+theorem ok49p1 : j49p1.all run = true := by decide +kernel
+
+def j49p2 : List Task := [
+  (2434,2374940160662717242109460596849052207899041857536,0),
+  (2435,38535687703060916789134662755437670969060098048,0),
+  (2436,146150721251720255085947028918140035864123938963456,0)]
+
+set_option maxRecDepth 65000 in
+set_option maxHeartbeats 0 in
+theorem ok49p2 : j49p2.all run = true := by decide +kernel
+
+def j49p3 : List Task := [
+  (2437,2283596308329535809725444105477407694257026760704,0),
+  (2438,34253944624943037145843747968406167964950200320,0),
+  (2439,163688718598945891573768105677248614355290917175296,0)]
+
+set_option maxRecDepth 65000 in
+set_option maxHeartbeats 0 in
+theorem ok49p3 : j49p3.all run = true := by decide +kernel
+
+def j49p4 : List Task := [
+  (2440,2283596308329535809729157930317630317954590572544,0),
+  (2441,35681192317648997026902033937855667499463344128,0),
+  (2442,151996750101789065289384909180260530783932026716160,0)]
+
+set_option maxRecDepth 65000 in
+set_option maxHeartbeats 0 in
+theorem ok49p4 : j49p4.all run = true := by decide +kernel
+
+def j49p5 : List Task := [
+  (2443,2283596308329535809724206160715755831118924873728,0),
+  (2444,35681192317648997027037433629652523559166148608,0),
+  (2445,140304737003141841943755431425224631337450288971776,0)]
+
+set_option maxRecDepth 65000 in
+set_option maxHeartbeats 0 in
+theorem ok49p5 : j49p5.all run = true := by decide +kernel
+
+def j49p6 : List Task := [
+  (2446,2283596308329535809724206189049954728331427446784,0),
+  (2447,34253944624943037145959804847089189957908037632,0)]
+
+set_option maxRecDepth 65000 in
+set_option maxHeartbeats 0 in
+theorem ok49p6 : j49p6.all run = true := by decide +kernel
+
+def j49 : List Task := j49p0 ++ j49p1 ++ j49p2 ++ j49p3 ++ j49p4 ++ j49p5 ++ j49p6
+theorem ok49 : j49.all run = true := by
+  simp only [j49, List.all_append, ok49p0, ok49p1, ok49p2, ok49p3, ok49p4, ok49p5, ok49p6, Bool.and_true]
+
+end CubesFive.Scan
