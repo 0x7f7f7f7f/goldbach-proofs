@@ -1,0 +1,4 @@
+import Mathlib
+
+theorem Conjectures.PrimeCertificates.Cube359345794063090533496665252561120199120 : ∃ a b c : ℤ, 10 ^ 11 < a ∧ 10 ^ 11 < b ∧ 10 ^ 11 < c ∧ a ^ 3 + b ^ 3 + c ^ 3 = 59345794063090533496665252561120199120233764982753017 :=
+  ⟨306750219993071663, 252808177588119689, 242861851547214001, by norm_num, by norm_num, by norm_num, by norm_num⟩
