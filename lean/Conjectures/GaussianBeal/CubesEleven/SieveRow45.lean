@@ -1,0 +1,12 @@
+import Conjectures.GaussianBeal.CubesEleven.SieveDefs
+
+namespace CubesEleven.Scan
+
+def j45 : List Task := [
+  (3458,1800186161401929138176,1199696833703418489088065403341442533682089739777020154846599665759363201190003500924465967721757150622721761074677310615978740279712089317912827271547091639336960)]
+
+set_option maxRecDepth 65000 in
+set_option maxHeartbeats 0 in
+theorem ok45 : j45.all run = true := by decide +kernel
+
+end CubesEleven.Scan
