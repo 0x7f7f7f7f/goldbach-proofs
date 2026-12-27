@@ -1,0 +1,268 @@
+import Mathlib
+
+theorem Conjectures.ZeroErrorCodes.HeptagonFourthFifthSixthSqueezeCompositeCertificate : (∃ K : Finset ((ZMod 7 × ZMod 7) × (ZMod 7 × ZMod 7)), K.card = 100 ∧ ∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ (((b.1.1 = a.1.1 ∨ b.1.1 = a.1.1 + 1 ∨ a.1.1 = b.1.1 + 1) ∧ (b.1.2 = a.1.2 ∨ b.1.2 = a.1.2 + 1 ∨ a.1.2 = b.1.2 + 1)) ∧ ((b.2.1 = a.2.1 ∨ b.2.1 = a.2.1 + 1 ∨ a.2.1 = b.2.1 + 1) ∧ (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨ a.2.2 = b.2.2 + 1)))) ∧ (∀ K : Finset ((ZMod 7 × ZMod 7) × (ZMod 7 × ZMod 7)), (∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ (((b.1.1 = a.1.1 ∨ b.1.1 = a.1.1 + 1 ∨ a.1.1 = b.1.1 + 1) ∧ (b.1.2 = a.1.2 ∨ b.1.2 = a.1.2 + 1 ∨ a.1.2 = b.1.2 + 1)) ∧ ((b.2.1 = a.2.1 ∨ b.2.1 = a.2.1 + 1 ∨ a.2.1 = b.2.1 + 1) ∧ (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨ a.2.2 = b.2.2 + 1)))) → K.card ≤ 150) ∧ (∃ K : Finset ((ZMod 7 × ZMod 7) × ((ZMod 7 × ZMod 7) × ZMod 7)), K.card = 300 ∧ ∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ (((b.1.1 = a.1.1 ∨ b.1.1 = a.1.1 + 1 ∨ a.1.1 = b.1.1 + 1) ∧ (b.1.2 = a.1.2 ∨ b.1.2 = a.1.2 + 1 ∨ a.1.2 = b.1.2 + 1)) ∧ (((b.2.1.1 = a.2.1.1 ∨ b.2.1.1 = a.2.1.1 + 1 ∨ a.2.1.1 = b.2.1.1 + 1) ∧ (b.2.1.2 = a.2.1.2 ∨ b.2.1.2 = a.2.1.2 + 1 ∨ a.2.1.2 = b.2.1.2 + 1)) ∧ (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨ a.2.2 = b.2.2 + 1)))) ∧ (∀ K : Finset ((ZMod 7 × ZMod 7) × ((ZMod 7 × ZMod 7) × ZMod 7)), (∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ (((b.1.1 = a.1.1 ∨ b.1.1 = a.1.1 + 1 ∨ a.1.1 = b.1.1 + 1) ∧ (b.1.2 = a.1.2 ∨ b.1.2 = a.1.2 + 1 ∨ a.1.2 = b.1.2 + 1)) ∧ (((b.2.1.1 = a.2.1.1 ∨ b.2.1.1 = a.2.1.1 + 1 ∨ a.2.1.1 = b.2.1.1 + 1) ∧ (b.2.1.2 = a.2.1.2 ∨ b.2.1.2 = a.2.1.2 + 1 ∨ a.2.1.2 = b.2.1.2 + 1)) ∧ (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨ a.2.2 = b.2.2 + 1)))) → K.card ≤ 525) ∧ (∃ K : Finset (((ZMod 7 × ZMod 7) × (ZMod 7 × ZMod 7)) × (ZMod 7 × ZMod 7)), K.card = 1000 ∧ ∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ ((((b.1.1.1 = a.1.1.1 ∨ b.1.1.1 = a.1.1.1 + 1 ∨ a.1.1.1 = b.1.1.1 + 1) ∧ (b.1.1.2 = a.1.1.2 ∨ b.1.1.2 = a.1.1.2 + 1 ∨ a.1.1.2 = b.1.1.2 + 1)) ∧ ((b.1.2.1 = a.1.2.1 ∨ b.1.2.1 = a.1.2.1 + 1 ∨ a.1.2.1 = b.1.2.1 + 1) ∧ (b.1.2.2 = a.1.2.2 ∨ b.1.2.2 = a.1.2.2 + 1 ∨ a.1.2.2 = b.1.2.2 + 1))) ∧ ((b.2.1 = a.2.1 ∨ b.2.1 = a.2.1 + 1 ∨ a.2.1 = b.2.1 + 1) ∧ (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨ a.2.2 = b.2.2 + 1)))) ∧ (∀ K : Finset (((ZMod 7 × ZMod 7) × (ZMod 7 × ZMod 7)) × (ZMod 7 × ZMod 7)), (∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ ((((b.1.1.1 = a.1.1.1 ∨ b.1.1.1 = a.1.1.1 + 1 ∨ a.1.1.1 = b.1.1.1 + 1) ∧ (b.1.1.2 = a.1.1.2 ∨ b.1.1.2 = a.1.1.2 + 1 ∨ a.1.1.2 = b.1.1.2 + 1)) ∧ ((b.1.2.1 = a.1.2.1 ∨ b.1.2.1 = a.1.2.1 + 1 ∨ a.1.2.1 = b.1.2.1 + 1) ∧ (b.1.2.2 = a.1.2.2 ∨ b.1.2.2 = a.1.2.2 + 1 ∨ a.1.2.2 = b.1.2.2 + 1))) ∧ ((b.2.1 = a.2.1 ∨ b.2.1 = a.2.1 + 1 ∨ a.2.1 = b.2.1 + 1) ∧ (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨ a.2.2 = b.2.2 + 1)))) → K.card ≤ 1838) ∧ 3 ^ 4 < 100 ∧ 100 ≤ 150 ∧ 3 ^ 5 < 300 ∧ 300 ≤ 525 ∧ 3 ^ 6 < 1000 ∧ 1000 ≤ 1838 ∧ 16 * 150 ≤ 2401 ∧ 32 * 525 ≤ 16807 ∧ 64 * 1838 ≤ 117649 := by
+  have hcoord : ∀ (p q r s : ZMod 7), r + s = p + q →
+      (s = q ∨ s = q + 1 ∨ q = s + 1) → r = p ∨ r = p + 1 ∨ p = r + 1 := by
+    intro p q r s e hs
+    rcases hs with h | h | h
+    · left
+      rw [h] at e
+      linear_combination e
+    · right; right
+      rw [h] at e
+      linear_combination -e
+    · right; left
+      rw [h] at e
+      linear_combination e
+  have hupper : ∀ {α : Type} [AddCommGroup α] [Fintype α] [DecidableEq α] (close : α → α → Prop),
+      (∀ a b v w : α, b + w = a + v → close v w → close a b) →
+      ∀ K S : Finset α, (∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ close a b) →
+      (∀ v ∈ S, ∀ w ∈ S, close v w) → S.card * K.card ≤ Fintype.card α := by
+    intro α _ _ _ close htrans K S hK hS
+    have hdisj : ∀ v ∈ S, ∀ w ∈ S, v ≠ w →
+        Disjoint (K.image fun x => x + v) (K.image fun x => x + w) := by
+      intro v hv w hw hvw
+      rw [Finset.disjoint_left]
+      intro x hx hy
+      obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hx
+      obtain ⟨b, hb, hbw⟩ := Finset.mem_image.mp hy
+      have hab : a ≠ b := by
+        rintro rfl
+        exact hvw (add_left_cancel hbw).symm
+      exact hK a ha b hb hab (htrans a b v w hbw (hS v hv w hw))
+    have hunion : (S.biUnion fun v => K.image fun x => x + v).card =
+        S.card * K.card := by
+      rw [Finset.card_biUnion hdisj]
+      calc (∑ v ∈ S, (K.image fun x => x + v).card)
+          = ∑ _v ∈ S, K.card :=
+            Finset.sum_congr rfl fun v _ =>
+              Finset.card_image_of_injective K (fun x y h => add_right_cancel h)
+        _ = S.card * K.card := by
+            rw [Finset.sum_const, smul_eq_mul]
+    have hle : (S.biUnion fun v => K.image fun x => x + v).card ≤
+        Fintype.card α := by
+      have h := Finset.card_le_card (Finset.subset_univ
+        (S.biUnion fun v => K.image fun x => x + v))
+      rwa [Finset.card_univ] at h
+    omega
+  have hlower : ∀ {α β : Type} [DecidableEq α] [DecidableEq β] (closeA : α → α → Prop) (closeB : β → β → Prop)
+      (K : Finset α) (L : Finset β),
+      (∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ closeA a b) →
+      (∀ a ∈ L, ∀ b ∈ L, a ≠ b → ¬ closeB a b) →
+      (K ×ˢ L).card = K.card * L.card ∧
+      ∀ a ∈ K ×ˢ L, ∀ b ∈ K ×ˢ L, a ≠ b → ¬ (closeA a.1 b.1 ∧ closeB a.2 b.2) := by
+    intro α β _ _ closeA closeB K L hK hL
+    refine ⟨Finset.card_product K L, ?_⟩
+    intro a ha b hb hab hclose
+    obtain ⟨ha1, ha2⟩ := Finset.mem_product.mp ha
+    obtain ⟨hb1, hb2⟩ := Finset.mem_product.mp hb
+    by_cases h1 : a.1 = b.1
+    · have h2 : a.2 ≠ b.2 := fun h => hab (Prod.ext h1 h)
+      exact hL a.2 ha2 b.2 hb2 h2 hclose.2
+    · exact hK a.1 ha1 b.1 hb1 h1 hclose.1
+  have hK10 : ∀ a ∈ ({(0, 4), (0, 6), (1, 2), (2, 4), (3, 1), (3, 6), (4, 3), (5, 0),
+        (5, 5), (6, 2)} : Finset (ZMod 7 × ZMod 7)),
+      ∀ b ∈ ({(0, 4), (0, 6), (1, 2), (2, 4), (3, 1), (3, 6), (4, 3), (5, 0),
+        (5, 5), (6, 2)} : Finset (ZMod 7 × ZMod 7)), a ≠ b →
+      ¬ ((b.1 = a.1 ∨ b.1 = a.1 + 1 ∨ a.1 = b.1 + 1) ∧
+        (b.2 = a.2 ∨ b.2 = a.2 + 1 ∨ a.2 = b.2 + 1)) := by
+    intro a ha b hb hab
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+    rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hb with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      first | exact (hab rfl).elim | decide
+  have hK3 : ∀ a ∈ ({0, 2, 4} : Finset (ZMod 7)),
+      ∀ b ∈ ({0, 2, 4} : Finset (ZMod 7)), a ≠ b →
+      ¬ (b = a ∨ b = a + 1 ∨ a = b + 1) := by
+    intro a ha b hb hab
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+    rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
+      first | exact (hab rfl).elim | decide
+  have hclose2 : ∀ a ∈ ({(0, 0), (1, 0), (0, 1), (1, 1)} :
+        Finset (ZMod 7 × ZMod 7)), ∀ b ∈ ({(0, 0), (1, 0), (0, 1), (1, 1)} :
+        Finset (ZMod 7 × ZMod 7)),
+      (b.1 = a.1 ∨ b.1 = a.1 + 1 ∨ a.1 = b.1 + 1) ∧
+        (b.2 = a.2 ∨ b.2 = a.2 + 1 ∨ a.2 = b.2 + 1) := by
+    intro a ha b hb
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+    rcases ha with rfl | rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl | rfl <;>
+      decide
+  have hclose1 : ∀ a ∈ ({0, 1} : Finset (ZMod 7)),
+      ∀ b ∈ ({0, 1} : Finset (ZMod 7)), b = a ∨ b = a + 1 ∨ a = b + 1 := by
+    intro a ha b hb
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+    rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> decide
+  obtain ⟨hcard4, hindep4⟩ := hlower
+    (fun a b : ZMod 7 × ZMod 7 => (b.1 = a.1 ∨ b.1 = a.1 + 1 ∨ a.1 = b.1 + 1) ∧
+      (b.2 = a.2 ∨ b.2 = a.2 + 1 ∨ a.2 = b.2 + 1))
+    (fun a b : ZMod 7 × ZMod 7 => (b.1 = a.1 ∨ b.1 = a.1 + 1 ∨ a.1 = b.1 + 1) ∧
+      (b.2 = a.2 ∨ b.2 = a.2 + 1 ∨ a.2 = b.2 + 1))
+    _ _ hK10 hK10
+  obtain ⟨hcard3', hindep3'⟩ := hlower
+    (fun a b : ZMod 7 × ZMod 7 => (b.1 = a.1 ∨ b.1 = a.1 + 1 ∨ a.1 = b.1 + 1) ∧
+      (b.2 = a.2 ∨ b.2 = a.2 + 1 ∨ a.2 = b.2 + 1))
+    (fun a b : ZMod 7 => b = a ∨ b = a + 1 ∨ a = b + 1) _ _ hK10 hK3
+  obtain ⟨hcard5, hindep5⟩ := hlower
+    (fun a b : ZMod 7 × ZMod 7 => (b.1 = a.1 ∨ b.1 = a.1 + 1 ∨ a.1 = b.1 + 1) ∧
+      (b.2 = a.2 ∨ b.2 = a.2 + 1 ∨ a.2 = b.2 + 1))
+    (fun a b : (ZMod 7 × ZMod 7) × ZMod 7 =>
+      ((b.1.1 = a.1.1 ∨ b.1.1 = a.1.1 + 1 ∨ a.1.1 = b.1.1 + 1) ∧
+        (b.1.2 = a.1.2 ∨ b.1.2 = a.1.2 + 1 ∨ a.1.2 = b.1.2 + 1)) ∧
+      (b.2 = a.2 ∨ b.2 = a.2 + 1 ∨ a.2 = b.2 + 1))
+    _ _ hK10 hindep3'
+  obtain ⟨hcard6, hindep6⟩ := hlower
+    (fun a b : (ZMod 7 × ZMod 7) × (ZMod 7 × ZMod 7) =>
+      ((b.1.1 = a.1.1 ∨ b.1.1 = a.1.1 + 1 ∨ a.1.1 = b.1.1 + 1) ∧
+        (b.1.2 = a.1.2 ∨ b.1.2 = a.1.2 + 1 ∨ a.1.2 = b.1.2 + 1)) ∧
+      ((b.2.1 = a.2.1 ∨ b.2.1 = a.2.1 + 1 ∨ a.2.1 = b.2.1 + 1) ∧
+        (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨ a.2.2 = b.2.2 + 1)))
+    (fun a b : ZMod 7 × ZMod 7 => (b.1 = a.1 ∨ b.1 = a.1 + 1 ∨ a.1 = b.1 + 1) ∧
+      (b.2 = a.2 ∨ b.2 = a.2 + 1 ∨ a.2 = b.2 + 1))
+    _ _ hindep4 hK10
+  have hupper4 : ∀ K : Finset ((ZMod 7 × ZMod 7) × (ZMod 7 × ZMod 7)),
+      (∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ (((b.1.1 = a.1.1 ∨ b.1.1 = a.1.1 + 1 ∨
+        a.1.1 = b.1.1 + 1) ∧ (b.1.2 = a.1.2 ∨ b.1.2 = a.1.2 + 1 ∨
+        a.1.2 = b.1.2 + 1)) ∧ ((b.2.1 = a.2.1 ∨ b.2.1 = a.2.1 + 1 ∨
+        a.2.1 = b.2.1 + 1) ∧ (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨
+        a.2.2 = b.2.2 + 1)))) → K.card ≤ 150 := by
+    intro K hK
+    have h := hupper
+      (fun a b : (ZMod 7 × ZMod 7) × (ZMod 7 × ZMod 7) =>
+        ((b.1.1 = a.1.1 ∨ b.1.1 = a.1.1 + 1 ∨ a.1.1 = b.1.1 + 1) ∧
+          (b.1.2 = a.1.2 ∨ b.1.2 = a.1.2 + 1 ∨ a.1.2 = b.1.2 + 1)) ∧
+        ((b.2.1 = a.2.1 ∨ b.2.1 = a.2.1 + 1 ∨ a.2.1 = b.2.1 + 1) ∧
+          (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨ a.2.2 = b.2.2 + 1)))
+      (by
+        intro a b v w e hclose
+        have e11 : b.1.1 + w.1.1 = a.1.1 + v.1.1 := congrArg (fun x => x.1.1) e
+        have e12 : b.1.2 + w.1.2 = a.1.2 + v.1.2 := congrArg (fun x => x.1.2) e
+        have e21 : b.2.1 + w.2.1 = a.2.1 + v.2.1 := congrArg (fun x => x.2.1) e
+        have e22 : b.2.2 + w.2.2 = a.2.2 + v.2.2 := congrArg (fun x => x.2.2) e
+        exact ⟨⟨hcoord a.1.1 v.1.1 b.1.1 w.1.1 e11 hclose.1.1,
+          hcoord a.1.2 v.1.2 b.1.2 w.1.2 e12 hclose.1.2⟩,
+          ⟨hcoord a.2.1 v.2.1 b.2.1 w.2.1 e21 hclose.2.1,
+          hcoord a.2.2 v.2.2 b.2.2 w.2.2 e22 hclose.2.2⟩⟩)
+      K (({(0, 0), (1, 0), (0, 1), (1, 1)} : Finset (ZMod 7 × ZMod 7)) ×ˢ
+        ({(0, 0), (1, 0), (0, 1), (1, 1)} : Finset (ZMod 7 × ZMod 7))) hK
+      (by
+        intro v hv w hw
+        obtain ⟨hv1, hv2⟩ := Finset.mem_product.mp hv
+        obtain ⟨hw1, hw2⟩ := Finset.mem_product.mp hw
+        exact ⟨hclose2 v.1 hv1 w.1 hw1, hclose2 v.2 hv2 w.2 hw2⟩)
+    rw [Finset.card_product] at h
+    have hcardS : ({(0, 0), (1, 0), (0, 1), (1, 1)} :
+        Finset (ZMod 7 × ZMod 7)).card = 4 := by decide
+    rw [hcardS] at h
+    have htotal : Fintype.card ((ZMod 7 × ZMod 7) × (ZMod 7 × ZMod 7)) = 2401 := by
+      simp [Fintype.card_prod]
+    omega
+  have hupper5 : ∀ K : Finset ((ZMod 7 × ZMod 7) × ((ZMod 7 × ZMod 7) × ZMod 7)),
+      (∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ (((b.1.1 = a.1.1 ∨ b.1.1 = a.1.1 + 1 ∨
+        a.1.1 = b.1.1 + 1) ∧ (b.1.2 = a.1.2 ∨ b.1.2 = a.1.2 + 1 ∨
+        a.1.2 = b.1.2 + 1)) ∧ (((b.2.1.1 = a.2.1.1 ∨ b.2.1.1 = a.2.1.1 + 1 ∨
+        a.2.1.1 = b.2.1.1 + 1) ∧ (b.2.1.2 = a.2.1.2 ∨ b.2.1.2 = a.2.1.2 + 1 ∨
+        a.2.1.2 = b.2.1.2 + 1)) ∧ (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨
+        a.2.2 = b.2.2 + 1)))) → K.card ≤ 525 := by
+    intro K hK
+    have h := hupper
+      (fun a b : (ZMod 7 × ZMod 7) × ((ZMod 7 × ZMod 7) × ZMod 7) =>
+        ((b.1.1 = a.1.1 ∨ b.1.1 = a.1.1 + 1 ∨ a.1.1 = b.1.1 + 1) ∧
+          (b.1.2 = a.1.2 ∨ b.1.2 = a.1.2 + 1 ∨ a.1.2 = b.1.2 + 1)) ∧
+        (((b.2.1.1 = a.2.1.1 ∨ b.2.1.1 = a.2.1.1 + 1 ∨ a.2.1.1 = b.2.1.1 + 1) ∧
+          (b.2.1.2 = a.2.1.2 ∨ b.2.1.2 = a.2.1.2 + 1 ∨ a.2.1.2 = b.2.1.2 + 1)) ∧
+        (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨ a.2.2 = b.2.2 + 1)))
+      (by
+        intro a b v w e hclose
+        have e11 : b.1.1 + w.1.1 = a.1.1 + v.1.1 := congrArg (fun x => x.1.1) e
+        have e12 : b.1.2 + w.1.2 = a.1.2 + v.1.2 := congrArg (fun x => x.1.2) e
+        have e211 : b.2.1.1 + w.2.1.1 = a.2.1.1 + v.2.1.1 :=
+          congrArg (fun x => x.2.1.1) e
+        have e212 : b.2.1.2 + w.2.1.2 = a.2.1.2 + v.2.1.2 :=
+          congrArg (fun x => x.2.1.2) e
+        have e22 : b.2.2 + w.2.2 = a.2.2 + v.2.2 := congrArg (fun x => x.2.2) e
+        exact ⟨⟨hcoord a.1.1 v.1.1 b.1.1 w.1.1 e11 hclose.1.1,
+          hcoord a.1.2 v.1.2 b.1.2 w.1.2 e12 hclose.1.2⟩,
+          ⟨⟨hcoord a.2.1.1 v.2.1.1 b.2.1.1 w.2.1.1 e211 hclose.2.1.1,
+          hcoord a.2.1.2 v.2.1.2 b.2.1.2 w.2.1.2 e212 hclose.2.1.2⟩,
+          hcoord a.2.2 v.2.2 b.2.2 w.2.2 e22 hclose.2.2⟩⟩)
+      K (({(0, 0), (1, 0), (0, 1), (1, 1)} : Finset (ZMod 7 × ZMod 7)) ×ˢ
+        (({(0, 0), (1, 0), (0, 1), (1, 1)} : Finset (ZMod 7 × ZMod 7)) ×ˢ
+          ({0, 1} : Finset (ZMod 7)))) hK
+      (by
+        intro v hv w hw
+        obtain ⟨hv1, hv2⟩ := Finset.mem_product.mp hv
+        obtain ⟨hw1, hw2⟩ := Finset.mem_product.mp hw
+        obtain ⟨hv21, hv22⟩ := Finset.mem_product.mp hv2
+        obtain ⟨hw21, hw22⟩ := Finset.mem_product.mp hw2
+        exact ⟨hclose2 v.1 hv1 w.1 hw1,
+          ⟨hclose2 v.2.1 hv21 w.2.1 hw21, hclose1 v.2.2 hv22 w.2.2 hw22⟩⟩)
+    rw [Finset.card_product, Finset.card_product] at h
+    have hcardS : ({(0, 0), (1, 0), (0, 1), (1, 1)} :
+        Finset (ZMod 7 × ZMod 7)).card = 4 := by decide
+    have hcardS1 : ({0, 1} : Finset (ZMod 7)).card = 2 := by decide
+    rw [hcardS, hcardS1] at h
+    have htotal : Fintype.card ((ZMod 7 × ZMod 7) ×
+        ((ZMod 7 × ZMod 7) × ZMod 7)) = 16807 := by
+      simp [Fintype.card_prod]
+    omega
+  have hupper6 : ∀ K : Finset (((ZMod 7 × ZMod 7) × (ZMod 7 × ZMod 7)) ×
+        (ZMod 7 × ZMod 7)),
+      (∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ ((((b.1.1.1 = a.1.1.1 ∨
+        b.1.1.1 = a.1.1.1 + 1 ∨ a.1.1.1 = b.1.1.1 + 1) ∧
+        (b.1.1.2 = a.1.1.2 ∨ b.1.1.2 = a.1.1.2 + 1 ∨ a.1.1.2 = b.1.1.2 + 1)) ∧
+        ((b.1.2.1 = a.1.2.1 ∨ b.1.2.1 = a.1.2.1 + 1 ∨ a.1.2.1 = b.1.2.1 + 1) ∧
+        (b.1.2.2 = a.1.2.2 ∨ b.1.2.2 = a.1.2.2 + 1 ∨ a.1.2.2 = b.1.2.2 + 1))) ∧
+        ((b.2.1 = a.2.1 ∨ b.2.1 = a.2.1 + 1 ∨ a.2.1 = b.2.1 + 1) ∧
+        (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨ a.2.2 = b.2.2 + 1)))) →
+      K.card ≤ 1838 := by
+    intro K hK
+    have h := hupper
+      (fun a b : ((ZMod 7 × ZMod 7) × (ZMod 7 × ZMod 7)) × (ZMod 7 × ZMod 7) =>
+        (((b.1.1.1 = a.1.1.1 ∨ b.1.1.1 = a.1.1.1 + 1 ∨ a.1.1.1 = b.1.1.1 + 1) ∧
+          (b.1.1.2 = a.1.1.2 ∨ b.1.1.2 = a.1.1.2 + 1 ∨ a.1.1.2 = b.1.1.2 + 1)) ∧
+        ((b.1.2.1 = a.1.2.1 ∨ b.1.2.1 = a.1.2.1 + 1 ∨ a.1.2.1 = b.1.2.1 + 1) ∧
+          (b.1.2.2 = a.1.2.2 ∨ b.1.2.2 = a.1.2.2 + 1 ∨ a.1.2.2 = b.1.2.2 + 1))) ∧
+        ((b.2.1 = a.2.1 ∨ b.2.1 = a.2.1 + 1 ∨ a.2.1 = b.2.1 + 1) ∧
+          (b.2.2 = a.2.2 ∨ b.2.2 = a.2.2 + 1 ∨ a.2.2 = b.2.2 + 1)))
+      (by
+        intro a b v w e hclose
+        have e111 : b.1.1.1 + w.1.1.1 = a.1.1.1 + v.1.1.1 :=
+          congrArg (fun x => x.1.1.1) e
+        have e112 : b.1.1.2 + w.1.1.2 = a.1.1.2 + v.1.1.2 :=
+          congrArg (fun x => x.1.1.2) e
+        have e121 : b.1.2.1 + w.1.2.1 = a.1.2.1 + v.1.2.1 :=
+          congrArg (fun x => x.1.2.1) e
+        have e122 : b.1.2.2 + w.1.2.2 = a.1.2.2 + v.1.2.2 :=
+          congrArg (fun x => x.1.2.2) e
+        have e21 : b.2.1 + w.2.1 = a.2.1 + v.2.1 := congrArg (fun x => x.2.1) e
+        have e22 : b.2.2 + w.2.2 = a.2.2 + v.2.2 := congrArg (fun x => x.2.2) e
+        exact ⟨⟨⟨hcoord a.1.1.1 v.1.1.1 b.1.1.1 w.1.1.1 e111 hclose.1.1.1,
+          hcoord a.1.1.2 v.1.1.2 b.1.1.2 w.1.1.2 e112 hclose.1.1.2⟩,
+          ⟨hcoord a.1.2.1 v.1.2.1 b.1.2.1 w.1.2.1 e121 hclose.1.2.1,
+          hcoord a.1.2.2 v.1.2.2 b.1.2.2 w.1.2.2 e122 hclose.1.2.2⟩⟩,
+          ⟨hcoord a.2.1 v.2.1 b.2.1 w.2.1 e21 hclose.2.1,
+          hcoord a.2.2 v.2.2 b.2.2 w.2.2 e22 hclose.2.2⟩⟩)
+      K ((({(0, 0), (1, 0), (0, 1), (1, 1)} : Finset (ZMod 7 × ZMod 7)) ×ˢ
+        ({(0, 0), (1, 0), (0, 1), (1, 1)} : Finset (ZMod 7 × ZMod 7))) ×ˢ
+        ({(0, 0), (1, 0), (0, 1), (1, 1)} : Finset (ZMod 7 × ZMod 7))) hK
+      (by
+        intro v hv w hw
+        obtain ⟨hv1, hv2⟩ := Finset.mem_product.mp hv
+        obtain ⟨hw1, hw2⟩ := Finset.mem_product.mp hw
+        obtain ⟨hv11, hv12⟩ := Finset.mem_product.mp hv1
+        obtain ⟨hw11, hw12⟩ := Finset.mem_product.mp hw1
+        exact ⟨⟨hclose2 v.1.1 hv11 w.1.1 hw11, hclose2 v.1.2 hv12 w.1.2 hw12⟩,
+          hclose2 v.2 hv2 w.2 hw2⟩)
+    rw [Finset.card_product, Finset.card_product] at h
+    have hcardS : ({(0, 0), (1, 0), (0, 1), (1, 1)} :
+        Finset (ZMod 7 × ZMod 7)).card = 4 := by decide
+    rw [hcardS] at h
+    have htotal : Fintype.card (((ZMod 7 × ZMod 7) × (ZMod 7 × ZMod 7)) ×
+        (ZMod 7 × ZMod 7)) = 117649 := by
+      simp [Fintype.card_prod]
+    omega
+  refine ⟨⟨_, by rw [hcard4]; decide, hindep4⟩, hupper4,
+    ⟨_, by rw [hcard5, hcard3']; decide, hindep5⟩, hupper5,
+    ⟨_, by rw [hcard6, hcard4]; decide, hindep6⟩, hupper6,
+    by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num,
+    by norm_num, by norm_num, by norm_num⟩
