@@ -1,0 +1,13 @@
+import Conjectures.GaussianBeal.CubesSeven.SieveDefs
+
+namespace CubesSeven.Scan
+
+def j5 : List Task := [
+  (1536,6112795,38422035214329078096208657700566524675239714366600270426743354904),
+  (1537,94169691324416,224758657744291504071707414316521485772822890690426404485380429603904792350302459573849318271606633508880628318208)]
+
+set_option maxRecDepth 65000 in
+set_option maxHeartbeats 0 in
+theorem ok5 : j5.all run = true := by decide +kernel
+
+end CubesSeven.Scan
