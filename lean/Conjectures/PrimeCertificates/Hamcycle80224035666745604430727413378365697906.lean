@@ -1,0 +1,4 @@
+import Mathlib
+
+theorem Conjectures.PrimeCertificates.Hamcycle80224035666745604430727413378365697906 : ∃ a b c d e f g h i j : ℤ, 10 ^ 11 < a ∧ 10 ^ 11 < b ∧ 10 ^ 11 < c ∧ 10 ^ 11 < d ∧ 10 ^ 11 < e ∧ 10 ^ 11 < f ∧ 10 ^ 11 < g ∧ 10 ^ 11 < h ∧ 10 ^ 11 < i ∧ 10 ^ 11 < j ∧ a * e * h * j * d + a * e * i * j * c + a * f * h * i * d + a * f * j * i * b + a * g * i * h * c + a * g * j * h * b + b * e * f * j * d + b * e * g * j * c + b * h * f * g * d + b * i * g * f * c + c * f * e * i * d + c * h * e * g * d = 80224035666745604430727413378365697906202751079622200076554434252 :=
+  ⟨4387998670553, 8478522886313, 8377182473041, 5901601492393, 4463105477449, 3657206405513, 8534068132361, 3080315413337, 5108048630929, 7472404851689, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num⟩
