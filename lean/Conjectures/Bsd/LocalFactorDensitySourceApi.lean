@@ -1,0 +1,641 @@
+import Mathlib
+
+theorem Conjectures.Bsd.LocalFactorDensitySourceApi :
+    ∀ (ι : Type) [DecidableEq ι] (R : ι → Type) [∀ v, CommRing (R v)] [∀ v, IsDomain (R v)] [∀ v, IsDiscreteValuationRing (R v)] (F : ι → Type) [∀ v, Field (F v)] [∀ v, Algebra (R v) (F v)] [∀ v, IsFractionRing (R v) (F v)] (W : ∀ v, WeierstrassCurve.Projective (R v)) [∀ v, Fintype (IsLocalRing.ResidueField (R v))] (s t : Finset ι) (A D : ι → ℝ) (ω : ι → ℝ) (h : ι → ℝ → ℝ), (∀ v, ∃ red : ((W v).baseChange (F v)).toProjective.Point → ((W v).map (IsLocalRing.residue (R v))).toProjective.Point, ∀ C ∈ (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}), ∀ D ∈ (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}), ∀ P ∈ C, ∀ Q ∈ D, red P = red Q → C = D) → (∀ v, v ∉ s → Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) = 1) → t ⊆ s → (∀ v ∈ t, Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) = 1) → (∀ v, ω v = ∫ x in (0 : ℝ)..1, (1 + |h v x|)) → (∀ v, Continuous (h v)) → (∀ v, 0 ≤ A v ∧ 0 < D v) → (∀ v, ∃ u : ℝ → ℝ, Continuous u ∧ (∀ x : ℝ, -A v ≤ u x ∧ u x ≤ A v) ∧ ∀ x : ℝ, h v x = ∫ y in (0 : ℝ)..x, u y / D v) → (∀ v, v ∈ t ∨ v ∉ s → A v = 0) → (∀ v, (0 : ((W v).baseChange (F v)).toProjective.Point) ∈ {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) ∧ (∀ v, ∃ red : (Fin 3 → R v) → ((W v).map (IsLocalRing.residue (R v))).toProjective.Point, (∀ q : Fin 3 → R v, ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i)) → (red q).point = ⟦fun i => IsLocalRing.residue (R v) (q i)⟧) ∧ red ![0, 1, 0] = 0) ∧ (∀ v, ∀ P : ((W v).baseChange (F v)).toProjective.Point, ∃ q : Fin 3 → R v, (∃ i, IsUnit (q i)) ∧ P.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧) ∧ (∀ v, ∀ q q' : Fin 3 → R v, (∃ i, IsUnit (q i)) → (∃ i, IsUnit (q' i)) → (⟦fun i => algebraMap (R v) (F v) (q i)⟧ : WeierstrassCurve.Projective.PointClass (F v)) = ⟦fun i => algebraMap (R v) (F v) (q' i)⟧ → ∃ u : R v, IsUnit u ∧ ∀ i, q' i = u * q i) ∧ (∀ v, ∀ q q' : Fin 3 → R v, (∃ i, IsUnit (q i)) → (∃ i, IsUnit (q' i)) → (⟦fun i => algebraMap (R v) (F v) (q i)⟧ : WeierstrassCurve.Projective.PointClass (F v)) = ⟦fun i => algebraMap (R v) (F v) (q' i)⟧ → (⟦fun i => IsLocalRing.residue (R v) (q i)⟧ : WeierstrassCurve.Projective.PointClass (IsLocalRing.ResidueField (R v))) = ⟦fun i => IsLocalRing.residue (R v) (q' i)⟧) ∧ (∀ v, ∃ red : ((W v).baseChange (F v)).toProjective.Point → WeierstrassCurve.Projective.PointClass (IsLocalRing.ResidueField (R v)), (∀ P : ((W v).baseChange (F v)).toProjective.Point, ∀ q : Fin 3 → R v, (∃ i, IsUnit (q i)) → P.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ → red P = ⟦fun i => IsLocalRing.residue (R v) (q i)⟧) ∧ red 0 = ⟦![0, 1, 0]⟧ ∧ (∀ P : ((W v).baseChange (F v)).toProjective.Point, (∃ q : Fin 3 → R v, P.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))) → ∃ r : Fin 3 → IsLocalRing.ResidueField (R v), red P = ⟦r⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular r) ∧ ∀ red' : ((W v).baseChange (F v)).toProjective.Point → WeierstrassCurve.Projective.PointClass (IsLocalRing.ResidueField (R v)), (∀ P : ((W v).baseChange (F v)).toProjective.Point, ∀ q : Fin 3 → R v, (∃ i, IsUnit (q i)) → P.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ → red' P = ⟦fun i => IsLocalRing.residue (R v) (q i)⟧) → red' = red) ∧ (∀ v, ∀ x : ℝ, 0 ≤ x → -(A v * x) ≤ D v * h v x ∧ D v * h v x ≤ A v * x) ∧ (∀ v, ∀ x y : ℝ, y ≤ x → -(A v * (x - y)) ≤ D v * h v x - D v * h v y ∧ D v * h v x - D v * h v y ≤ A v * (x - y)) ∧ (∀ v, |∫ x in (0 : ℝ)..1, D v * h v x| ≤ A v / 2) ∧ (∀ v, ∀ x y : ℝ, |h v x - h v y| ≤ A v / D v * |x - y|) ∧ (∀ v, A v = 0 → ∀ x : ℝ, 0 ≤ x → x ≤ 1 → h v x = 0) ∧ (∀ v, 1 ≤ Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))})) ∧ (∀ v, 1 ≤ ω v) ∧ (∀ v ∈ t, ω v = 1) ∧ (∀ v, v ∉ s → ω v = 1) ∧ (∀ v, ω v ≤ 1 + A v / D v / 2) ∧ (∀ v, Real.log (ω v) ≤ A v / D v / 2) ∧ finprod (fun v => ((Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) * ω v)) = ∏ v ∈ s \ t, ((Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) * ω v) ∧ finprod (fun v => ω v) = ∏ v ∈ s \ t, ω v ∧ (1 : ℝ) ≤ finprod (fun v => ((Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) * ω v)) ∧ (1 : ℝ) ≤ finprod (fun v => ω v) ∧ (∃ L : ι → ℝ, (∀ v, 0 ≤ L v ∧ L v ≤ A v / D v ∧ (∀ x y : ℝ, |h v x - h v y| ≤ L v * |x - y|) ∧ (∀ L' : ℝ, (∀ x y : ℝ, |h v x - h v y| ≤ L' * |x - y|) → L v ≤ L') ∧ ω v ≤ 1 + L v / 2 ∧ (L v = 0 ↔ ∀ x : ℝ, h v x = 0) ∧ (A v = 0 → L v = 0) ∧ (∀ L' : ℝ, (∀ x y : ℝ, |h v x - h v y| ≤ L' * |x - y|) → (∀ L'' : ℝ, (∀ x y : ℝ, |h v x - h v y| ≤ L'' * |x - y|) → L' ≤ L'') → L' = L v)) ∧ finprod (fun v => ((Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) * ω v)) ≤ ∏ v ∈ s \ t, ((((Fintype.card (IsLocalRing.ResidueField (R v)) ^ 2 + 1) : ℕ) : ℝ) * (1 + L v / 2))) := by
+  intro ι _ R _ _ _ F _ _ _ W _ s t A D ω h hred hcout _hts hct hω hcont hAD hdens0 hAzero
+  have hA0 : ∀ v, 0 ≤ A v := fun v => (hAD v).1
+  have hDpos : ∀ v, 0 < D v := fun v => (hAD v).2
+  have hLt : ∀ v ∈ t, A v = 0 := fun v hv => hAzero v (Or.inl hv)
+  have hLout : ∀ v, v ∉ s → A v = 0 := fun v hv => hAzero v (Or.inr hv)
+  have hdens : ∀ v, ∃ u : ℝ → ℝ, Continuous u ∧ (∀ x : ℝ, |u x| ≤ A v / D v) ∧ ∀ x : ℝ, h v x = ∫ y in (0 : ℝ)..x, u y := by
+    intro v
+    obtain ⟨u, hucont, hubound, huh⟩ := hdens0 v
+    refine ⟨fun x => u x / D v, hucont.div_const _, ?_, fun x => huh x⟩
+    intro x
+    rw [abs_div, abs_of_pos (hDpos v)]
+    calc |u x| / D v = |u x| * (D v)⁻¹ := div_eq_mul_inv _ _
+      _ ≤ A v * (D v)⁻¹ :=
+          mul_le_mul_of_nonneg_right (abs_le.mpr (hubound x)) (le_of_lt (inv_pos.mpr (hDpos v)))
+      _ = A v / D v := (div_eq_mul_inv _ _).symm
+  have hcoord : ∀ v, ∃ g : ((W v).map (IsLocalRing.residue (R v))).toProjective.Point → ((IsLocalRing.ResidueField (R v) × IsLocalRing.ResidueField (R v)) ⊕ Unit), Function.Injective g := by
+    intro v
+    classical
+    refine ⟨fun P => match WeierstrassCurve.Projective.Point.toAffineAddEquiv ((W v).map (IsLocalRing.residue (R v))).toProjective P with
+      | .zero => Sum.inr ()
+      | .some x y _ => Sum.inl (x, y), ?_⟩
+    intro P Q h
+    apply EquivLike.injective (WeierstrassCurve.Projective.Point.toAffineAddEquiv ((W v).map (IsLocalRing.residue (R v))).toProjective)
+    cases hP : WeierstrassCurve.Projective.Point.toAffineAddEquiv ((W v).map (IsLocalRing.residue (R v))).toProjective P <;>
+      cases hQ : WeierstrassCurve.Projective.Point.toAffineAddEquiv ((W v).map (IsLocalRing.residue (R v))).toProjective Q <;>
+      simp only [hP, hQ] at h
+    · rfl
+    · cases h
+    · cases h
+    · obtain ⟨h1, h2⟩ := Prod.mk.inj (Sum.inl.inj h)
+      subst h1
+      subst h2
+      rfl
+  have hredcoord : ∀ v, ∃ red : (Fin 3 → R v) → ((W v).map (IsLocalRing.residue (R v))).toProjective.Point, (∀ q : Fin 3 → R v, ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i)) → (red q).point = ⟦fun i => IsLocalRing.residue (R v) (q i)⟧) ∧ red ![0, 1, 0] = 0 := by
+    intro v
+    classical
+    refine ⟨fun q => if h : ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i)) then ⟨(WeierstrassCurve.Projective.nonsingularLift_iff _).mpr h⟩ else 0, ?_, ?_⟩
+    · intro q hq
+      dsimp only
+      split
+      · rfl
+      · rename_i h
+        exact absurd hq h
+    · have hns : ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (![0, 1, 0] i)) := by
+        have hcoord : (fun i => IsLocalRing.residue (R v) (![0, 1, 0] i)) = ![0, 1, 0] := by
+          funext i
+          fin_cases i <;> simp
+        rw [hcoord]
+        exact WeierstrassCurve.Projective.nonsingular_zero
+      dsimp only
+      split
+      · apply WeierstrassCurve.Projective.Point.ext
+        show ⟦fun i => IsLocalRing.residue (R v) (![0, 1, 0] i)⟧ = ⟦![0, 1, 0]⟧
+        congr 1
+        funext i
+        fin_cases i <;> simp
+      · rename_i h
+        exact absurd hns h
+  have hprim : ∀ v, ∀ P : ((W v).baseChange (F v)).toProjective.Point, ∃ q : Fin 3 → R v, (∃ i, IsUnit (q i)) ∧ P.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ := by
+    intro v P
+    obtain ⟨x, hx⟩ := Quotient.exists_rep P.point
+    have hns : ((W v).baseChange (F v)).toProjective.Nonsingular x :=
+      (WeierstrassCurve.Projective.nonsingularLift_iff x).mp (hx.symm ▸ P.nonsingular)
+    have hx0 : x ≠ 0 := by
+      intro h0
+      rw [h0] at hns
+      obtain ⟨-, hpart⟩ := hns
+      simp [WeierstrassCurve.Projective.polynomialX, WeierstrassCurve.Projective.polynomialY,
+        WeierstrassCurve.Projective.polynomialZ, WeierstrassCurve.Projective.polynomial] at hpart
+    choose a b hb hab using fun i => IsFractionRing.div_surjective (R v) (x i)
+    have hb0 : ∀ i, b i ≠ 0 := fun i => mem_nonZeroDivisors_iff_ne_zero.mp (hb i)
+    have hmap0 : ∀ r : R v, r ≠ 0 → algebraMap (R v) (F v) r ≠ 0 := by
+      intro r hr h
+      apply hr
+      apply IsFractionRing.injective (R v) (F v)
+      rw [h]
+      simp
+    set d := ∏ i, b i with hd
+    have hd0 : d ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun i _ => hb0 i)
+    set q0 : Fin 3 → R v := fun i => a i * ∏ j ∈ Finset.univ.erase i, b j with hq0
+    have hq0eq : ∀ i, algebraMap (R v) (F v) (q0 i) = algebraMap (R v) (F v) d * x i := by
+      intro i
+      have hprod : d = b i * ∏ j ∈ Finset.univ.erase i, b j :=
+        (Finset.mul_prod_erase Finset.univ b (Finset.mem_univ i)).symm
+      have hbi : algebraMap (R v) (F v) (b i) ≠ 0 := hmap0 (b i) (hb0 i)
+      rw [← hab i, hq0]
+      simp only [map_mul, map_prod]
+      rw [hprod, map_mul, map_prod]
+      field_simp
+    have hq00 : q0 ≠ 0 := by
+      intro h0
+      apply hx0
+      funext i
+      have h1 := hq0eq i
+      rw [h0] at h1
+      simp only [Pi.zero_apply, map_zero] at h1
+      exact (mul_eq_zero.mp h1.symm).resolve_left (hmap0 d hd0)
+    obtain ⟨g, hg⟩ :=
+      (IsPrincipalIdealRing.principal (Ideal.span (Set.range q0))).principal
+    have hmem : ∀ i, q0 i ∈ (R v) ∙ g := by
+      intro i
+      rw [← hg]
+      exact Ideal.subset_span ⟨i, rfl⟩
+    choose q' hq' using fun i => Submodule.mem_span_singleton.mp (hmem i)
+    have hq'' : ∀ i, q' i * g = q0 i := fun i => by rw [← hq' i, smul_eq_mul]
+    have hg0 : g ≠ 0 := by
+      intro h0
+      apply hq00
+      funext i
+      rw [← hq' i, h0]
+      simp
+    have hgmem : g ∈ Ideal.span (Set.range q0) := by
+      rw [hg]
+      exact Submodule.subset_span rfl
+    obtain ⟨c, hc⟩ := Ideal.mem_span_range_iff_exists_fun.mp hgmem
+    have hsum : ∑ i, c i * q' i = 1 := by
+      apply mul_left_cancel₀ hg0
+      rw [mul_one, Finset.mul_sum]
+      conv_rhs => rw [← hc]
+      apply Finset.sum_congr rfl
+      intro i _
+      rw [← hq' i]
+      simp only [smul_eq_mul]
+      ring
+    have hunit : ∃ i, IsUnit (q' i) := by
+      by_contra hcon
+      have hcon : ∀ i, ¬ IsUnit (q' i) := fun i hi => hcon ⟨i, hi⟩
+      have hterm : ∀ i, c i * q' i ∈ IsLocalRing.maximalIdeal (R v) := by
+        intro i
+        rw [IsLocalRing.mem_maximalIdeal]
+        show c i * q' i ∈ nonunits (R v)
+        rw [mem_nonunits_iff]
+        intro hu
+        apply hcon i
+        exact isUnit_of_mul_isUnit_left (x := q' i) (y := c i) (by rwa [mul_comm] at hu)
+      have h1mem : (1 : R v) ∈ IsLocalRing.maximalIdeal (R v) := by
+        rw [← hsum]
+        exact Ideal.sum_mem _ (fun i _ => hterm i)
+      exact (IsLocalRing.maximalIdeal.isMaximal (R v)).ne_top
+        (Ideal.eq_top_of_isUnit_mem _ h1mem isUnit_one)
+    refine ⟨q', hunit, ?_⟩
+    rw [← hx]
+    apply Quotient.sound
+    refine ⟨Units.mk0 (algebraMap (R v) (F v) g / algebraMap (R v) (F v) d)
+      (div_ne_zero (hmap0 g hg0) (hmap0 d hd0)), ?_⟩
+    funext i
+    simp only [Pi.smul_apply, Units.smul_def, smul_eq_mul, Units.val_mk0]
+    rw [div_mul_eq_mul_div, div_eq_iff (hmap0 d hd0), ← map_mul,
+      mul_comm g (q' i), hq'' i, hq0eq i]
+    ring
+  have huniq : ∀ v, ∀ q q' : Fin 3 → R v, (∃ i, IsUnit (q i)) → (∃ i, IsUnit (q' i)) → (⟦fun i => algebraMap (R v) (F v) (q i)⟧ : WeierstrassCurve.Projective.PointClass (F v)) = ⟦fun i => algebraMap (R v) (F v) (q' i)⟧ → ∃ u : R v, IsUnit u ∧ ∀ i, q' i = u * q i := by
+    intro v q q' hq hq' h
+    obtain ⟨w, hw⟩ := Quotient.exact h
+    obtain ⟨i0, hi0⟩ := hq
+    obtain ⟨i1, hi1⟩ := hq'
+    have hne : algebraMap (R v) (F v) (q i0) ≠ 0 := (IsUnit.map (algebraMap (R v) (F v)) hi0).ne_zero
+    obtain ⟨u0, hu0⟩ := hi0
+    set u : R v := q' i0 * ↑u0⁻¹ with hu
+    have hcoordq : ∀ i, algebraMap (R v) (F v) (q' i) = ((w⁻¹ : (F v)ˣ) : F v) * algebraMap (R v) (F v) (q i) := by
+      intro i
+      have hi := congrFun hw i
+      simp only [Pi.smul_apply, Units.smul_def, smul_eq_mul] at hi
+      have hwne : (w : F v) ≠ 0 := w.ne_zero
+      rw [Units.val_inv_eq_inv_val, eq_inv_mul_iff_mul_eq₀ hwne]
+      exact hi
+    have huq0 : u * q i0 = q' i0 := by
+      rw [hu, ← hu0]
+      simp [mul_assoc]
+    have hwu : algebraMap (R v) (F v) u = ((w⁻¹ : (F v)ˣ) : F v) := by
+      apply mul_right_cancel₀ hne
+      rw [← map_mul, huq0, hcoordq i0]
+    have hqq : ∀ i, q' i = u * q i := by
+      intro i
+      apply IsFractionRing.injective (R v) (F v)
+      rw [map_mul, hwu]
+      exact hcoordq i
+    have hunit : IsUnit u := by
+      have h1 : IsUnit (u * q i1) := by
+        rw [← hqq i1]
+        exact hi1
+      exact isUnit_of_mul_isUnit_left h1
+    exact ⟨u, hunit, hqq⟩
+  have hresclass : ∀ v, ∀ q q' : Fin 3 → R v, (∃ i, IsUnit (q i)) → (∃ i, IsUnit (q' i)) → (⟦fun i => algebraMap (R v) (F v) (q i)⟧ : WeierstrassCurve.Projective.PointClass (F v)) = ⟦fun i => algebraMap (R v) (F v) (q' i)⟧ → (⟦fun i => IsLocalRing.residue (R v) (q i)⟧ : WeierstrassCurve.Projective.PointClass (IsLocalRing.ResidueField (R v))) = ⟦fun i => IsLocalRing.residue (R v) (q' i)⟧ := by
+    intro v q q' hq hq' h
+    obtain ⟨u, hu, huq⟩ := huniq v q q' hq hq' h
+    apply Quotient.sound
+    obtain ⟨ru, hru⟩ := IsUnit.map (IsLocalRing.residue (R v)) hu
+    refine ⟨ru⁻¹, ?_⟩
+    funext i
+    simp only [Pi.smul_apply, Units.smul_def, smul_eq_mul, Units.val_inv_eq_inv_val]
+    rw [huq i, map_mul, ← hru, ← mul_assoc, inv_mul_cancel₀ ru.ne_zero, one_mul]
+  have htraj : ∀ v, ∃ red : ((W v).baseChange (F v)).toProjective.Point → WeierstrassCurve.Projective.PointClass (IsLocalRing.ResidueField (R v)), (∀ P : ((W v).baseChange (F v)).toProjective.Point, ∀ q : Fin 3 → R v, (∃ i, IsUnit (q i)) → P.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ → red P = ⟦fun i => IsLocalRing.residue (R v) (q i)⟧) ∧ red 0 = ⟦![0, 1, 0]⟧ ∧ (∀ P : ((W v).baseChange (F v)).toProjective.Point, (∃ q : Fin 3 → R v, P.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))) → ∃ r : Fin 3 → IsLocalRing.ResidueField (R v), red P = ⟦r⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular r) ∧ ∀ red' : ((W v).baseChange (F v)).toProjective.Point → WeierstrassCurve.Projective.PointClass (IsLocalRing.ResidueField (R v)), (∀ P : ((W v).baseChange (F v)).toProjective.Point, ∀ q : Fin 3 → R v, (∃ i, IsUnit (q i)) → P.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ → red' P = ⟦fun i => IsLocalRing.residue (R v) (q i)⟧) → red' = red := by
+    intro v
+    classical
+    set red : ((W v).baseChange (F v)).toProjective.Point → WeierstrassCurve.Projective.PointClass (IsLocalRing.ResidueField (R v)) :=
+      fun P => ⟦fun i => IsLocalRing.residue (R v) ((Classical.choose (hprim v P)) i)⟧ with hreddef
+    have hprop : ∀ P : ((W v).baseChange (F v)).toProjective.Point, ∀ q : Fin 3 → R v, (∃ i, IsUnit (q i)) → P.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ → red P = ⟦fun i => IsLocalRing.residue (R v) (q i)⟧ := by
+      intro P q hq hP
+      obtain ⟨hq0unit, hq0P⟩ := Classical.choose_spec (hprim v P)
+      rw [hreddef]
+      dsimp only
+      exact hresclass v _ q hq0unit hq (hq0P.symm.trans hP)
+    refine ⟨red, hprop, ?_, ?_, ?_⟩
+    · have h0 : (0 : ((W v).baseChange (F v)).toProjective.Point).point = ⟦fun i => algebraMap (R v) (F v) (![0, 1, 0] i)⟧ := by
+        have hcoord : (fun i => algebraMap (R v) (F v) (![0, 1, 0] i)) = ![0, 1, 0] := by
+          funext i
+          fin_cases i <;> simp
+        rw [hcoord]
+        rfl
+      rw [hprop 0 ![0, 1, 0] ⟨1, by simp⟩ h0]
+      congr 1
+      funext i
+      fin_cases i <;> simp
+    · intro P hP
+      obtain ⟨q, hPq, hns⟩ := hP
+      have hne : ∃ i, IsLocalRing.residue (R v) (q i) ≠ 0 := by
+        by_contra hcon
+        push_neg at hcon
+        have hvec : (fun i => IsLocalRing.residue (R v) (q i)) = 0 := by
+          funext i
+          simpa using hcon i
+        rw [hvec] at hns
+        obtain ⟨-, hpart⟩ := hns
+        simp [WeierstrassCurve.Projective.polynomialX, WeierstrassCurve.Projective.polynomialY,
+          WeierstrassCurve.Projective.polynomialZ, WeierstrassCurve.Projective.polynomial] at hpart
+      obtain ⟨i, hi⟩ := hne
+      have hunit : ∃ i, IsUnit (q i) :=
+        ⟨i, (IsLocalRing.residue_ne_zero_iff_isUnit (q i)).mp hi⟩
+      exact ⟨fun i => IsLocalRing.residue (R v) (q i), hprop P q hunit hPq, hns⟩
+    · intro red' hred'
+      funext P
+      obtain ⟨q, hq, hP⟩ := hprim v P
+      rw [hred' P q hq hP, hprop P q hq hP]
+  have hid : ∀ v, (0 : ((W v).baseChange (F v)).toProjective.Point) ∈ {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))} := by
+    intro v
+    refine ⟨![0, 1, 0], ?_, ?_⟩
+    · have hcoord : (fun i => algebraMap (R v) (F v) (![0, 1, 0] i)) = ![0, 1, 0] := by
+        funext i
+        fin_cases i <;> simp
+      rw [hcoord]
+      rfl
+    · have hcoord : (fun i => IsLocalRing.residue (R v) (![0, 1, 0] i)) = ![0, 1, 0] := by
+        funext i
+        fin_cases i <;> simp
+      rw [hcoord]
+      refine ⟨?_, Or.inr (Or.inr ?_)⟩
+      · simp [WeierstrassCurve.Projective.Equation, WeierstrassCurve.Projective.polynomial]
+      · rw [WeierstrassCurve.Projective.eval_polynomialZ]
+        simp
+  have hex : ∀ v, ∃ Q : ((W v).baseChange (F v)).toProjective.Point, Q ∈ {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))} :=
+    fun v => ⟨0, hid v⟩
+  have hcompne : ∀ v, ∀ C ∈ (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}), C.Nonempty := by
+    intro v C hC
+    obtain ⟨P, rfl⟩ := hC
+    obtain ⟨Q, hQ⟩ := hex v
+    exact ⟨P + Q, Q, hQ, rfl⟩
+  have hinj : ∀ v, ∃ f : (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) → ((W v).map (IsLocalRing.residue (R v))).toProjective.Point, Function.Injective f := by
+    intro v
+    obtain ⟨red, hsep⟩ := hred v
+    have hrep : ∀ C : (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}),
+        Classical.choose (hcompne v C.1 C.2) ∈ C.1 :=
+      fun C => Classical.choose_spec (hcompne v C.1 C.2)
+    exact ⟨fun C => red (Classical.choose (hcompne v C.1 C.2)),
+      fun C D hCD => Subtype.ext
+        (hsep C.1 C.2 D.1 D.2 _ (hrep C) _ (hrep D) hCD)⟩
+  have hfinRP : ∀ v, Finite (((W v).map (IsLocalRing.residue (R v))).toProjective.Point) := by
+    intro v
+    obtain ⟨g, hg⟩ := hcoord v
+    exact Finite.of_injective g hg
+  have hsumcard : ∀ v, Nat.card ((IsLocalRing.ResidueField (R v) × IsLocalRing.ResidueField (R v)) ⊕ Unit) = (Fintype.card (IsLocalRing.ResidueField (R v)) ^ 2 + 1) := by
+    intro v
+    rw [Nat.card_eq_fintype_card]
+    simp [pow_two]
+  have hcardRP : ∀ v, Nat.card (((W v).map (IsLocalRing.residue (R v))).toProjective.Point) ≤ (Fintype.card (IsLocalRing.ResidueField (R v)) ^ 2 + 1) := by
+    intro v
+    obtain ⟨g, hg⟩ := hcoord v
+    have hle := Nat.card_le_card_of_injective g hg
+    rw [hsumcard v] at hle
+    exact hle
+  have hfinCOMP : ∀ v, Finite (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) := by
+    intro v
+    obtain ⟨f, hf⟩ := hinj v
+    haveI := hfinRP v
+    exact Finite.of_injective f hf
+  have hcardCOMP : ∀ v, Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) ≤ (Fintype.card (IsLocalRing.ResidueField (R v)) ^ 2 + 1) := by
+    intro v
+    obtain ⟨f, hf⟩ := hinj v
+    haveI := hfinRP v
+    exact le_trans (Nat.card_le_card_of_injective f hf) (hcardRP v)
+  have hcard1 : ∀ v, 1 ≤ Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) := by
+    intro v
+    obtain ⟨Q, hQ⟩ := hex v
+    haveI := hfinCOMP v
+    have hne : Nonempty (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) :=
+      ⟨⟨Set.image (Q + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}, Q, rfl⟩⟩
+    haveI := hne
+    exact Nat.card_pos
+  have hneRP : ∀ v, Nonempty (((W v).map (IsLocalRing.residue (R v))).toProjective.Point) := by
+    intro v
+    obtain ⟨red, -⟩ := hred v
+    obtain ⟨Q, -⟩ := hex v
+    exact ⟨red Q⟩
+  have hfinj : ∀ v, ∃ f : (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) → Fin (Fintype.card (IsLocalRing.ResidueField (R v)) ^ 2 + 1), Function.Injective f := by
+    intro v
+    obtain ⟨f, hf⟩ := hinj v
+    obtain ⟨g, hg⟩ := hcoord v
+    have hcardle : Fintype.card ((IsLocalRing.ResidueField (R v) × IsLocalRing.ResidueField (R v)) ⊕ Unit) ≤ (Fintype.card (IsLocalRing.ResidueField (R v)) ^ 2 + 1) := by
+      have heq : Fintype.card ((IsLocalRing.ResidueField (R v) × IsLocalRing.ResidueField (R v)) ⊕ Unit) = (Fintype.card (IsLocalRing.ResidueField (R v)) ^ 2 + 1) := by
+        simp [pow_two]
+      exact le_of_eq heq
+    refine ⟨fun C => Fin.castLE hcardle
+      ((Fintype.equivFin ((IsLocalRing.ResidueField (R v) × IsLocalRing.ResidueField (R v)) ⊕ Unit)) (g (f C))), ?_⟩
+    intro C D hCD
+    apply hg.comp hf
+    apply (Fintype.equivFin ((IsLocalRing.ResidueField (R v) × IsLocalRing.ResidueField (R v)) ⊕ Unit)).injective
+    apply Fin.ext
+    have hv := congrArg Fin.val hCD
+    simpa using hv
+  have hInt0 : ∀ v, 0 ≤ ∫ x in (0 : ℝ)..1, |h v x| := by
+    intro v
+    exact intervalIntegral.integral_nonneg zero_le_one
+      (fun x _ => abs_nonneg (h v x))
+  have hh0 : ∀ v, h v 0 = 0 := by
+    intro v
+    obtain ⟨u, _hucont, _hubound, huh⟩ := hdens v
+    rw [huh 0]
+    simp
+  have hlip : ∀ v, ∀ x y : ℝ, |h v x - h v y| ≤ A v / D v * |x - y| := by
+    intro v x y
+    obtain ⟨u, hucont, hubound, huh⟩ := hdens v
+    have hdiff : h v x - h v y = ∫ z in y..x, u z := by
+      rw [huh x, huh y]
+      exact intervalIntegral.integral_interval_sub_left
+        (hucont.intervalIntegrable 0 x) (hucont.intervalIntegrable 0 y)
+    have hbound := intervalIntegral.norm_integral_le_of_norm_le_const
+      (a := y) (b := x) (C := A v / D v)
+      (fun z _hz => by rw [Real.norm_eq_abs]; exact hubound z)
+    rw [Real.norm_eq_abs] at hbound
+    rw [hdiff]
+    exact hbound
+  have habs : ∀ v, ∀ x : ℝ, |h v x| ≤ A v / D v * |x| := by
+    intro v x
+    have h1 := hlip v x 0
+    rw [hh0 v] at h1
+    simpa using h1
+  have hpoint : ∀ v, ∀ x : ℝ, 0 ≤ x → x ≤ 1 → |h v x| ≤ A v / D v * x := by
+    intro v x hx0 _hx1
+    have h1 := hlip v x 0
+    rw [hh0 v] at h1
+    rw [sub_zero, sub_zero, abs_of_nonneg hx0] at h1
+    exact h1
+  have hBint : ∀ v, (∫ x in (0 : ℝ)..1, |h v x|) ≤ A v / D v / 2 := by
+    intro v
+    have hcalc : (∫ x in (0 : ℝ)..1, A v / D v * x) = A v / D v / 2 := by
+      rw [intervalIntegral.integral_const_mul, integral_id]
+      ring
+    have hnn : 0 ≤ ∫ x in (0 : ℝ)..1, (A v / D v * x - |h v x|) := by
+      apply intervalIntegral.integral_nonneg zero_le_one
+      intro x hx
+      have hle := hpoint v x hx.1 hx.2
+      linarith
+    rw [intervalIntegral.integral_sub (f := fun x => A v / D v * x)
+      (g := fun x => |h v x|)
+      ((continuous_id.const_mul (A v / D v)).intervalIntegrable 0 1)
+      ((hcont v).abs.intervalIntegrable 0 1), hcalc] at hnn
+    linarith
+  have hscaledabs : ∀ v, ∀ x : ℝ, |D v * h v x| ≤ A v * |x| := by
+    intro v x
+    calc |D v * h v x| = D v * |h v x| := by
+          rw [abs_mul, abs_of_pos (hDpos v)]
+      _ ≤ D v * (A v / D v * |x|) :=
+          mul_le_mul_of_nonneg_left (habs v x) (le_of_lt (hDpos v))
+      _ = (D v * (A v / D v)) * |x| := by rw [← mul_assoc]
+      _ = A v * |x| := by rw [mul_div_cancel₀ (A v) (ne_of_gt (hDpos v))]
+  have hscaledlip : ∀ v, ∀ x y : ℝ, |D v * h v x - D v * h v y| ≤ A v * |x - y| := by
+    intro v x y
+    calc |D v * h v x - D v * h v y| = D v * |h v x - h v y| := by
+          rw [← mul_sub, abs_mul, abs_of_pos (hDpos v)]
+      _ ≤ D v * (A v / D v * |x - y|) :=
+          mul_le_mul_of_nonneg_left (hlip v x y) (le_of_lt (hDpos v))
+      _ = (D v * (A v / D v)) * |x - y| := by rw [← mul_assoc]
+      _ = A v * |x - y| := by rw [mul_div_cancel₀ (A v) (ne_of_gt (hDpos v))]
+  have hscaledint : ∀ v, (∫ x in (0 : ℝ)..1, |D v * h v x|) ≤ A v / 2 := by
+    intro v
+    calc (∫ x in (0 : ℝ)..1, |D v * h v x|)
+        = ∫ x in (0 : ℝ)..1, D v * |h v x| := by
+          apply intervalIntegral.integral_congr
+          intro x _
+          show |D v * h v x| = D v * |h v x|
+          rw [abs_mul, abs_of_pos (hDpos v)]
+      _ = D v * ∫ x in (0 : ℝ)..1, |h v x| :=
+          intervalIntegral.integral_const_mul _ _
+      _ ≤ D v * (A v / D v / 2) :=
+          mul_le_mul_of_nonneg_left (hBint v) (le_of_lt (hDpos v))
+      _ = (D v * (A v / D v)) / 2 := by ring
+      _ = A v / 2 := by rw [mul_div_cancel₀ (A v) (ne_of_gt (hDpos v))]
+  have hsignedabs : ∀ v, ∀ x : ℝ, 0 ≤ x → -(A v * x) ≤ D v * h v x ∧ D v * h v x ≤ A v * x := by
+    intro v x hx
+    have h1 := hscaledabs v x
+    rw [abs_of_nonneg hx] at h1
+    exact abs_le.mp h1
+  have hsignedlip : ∀ v, ∀ x y : ℝ, y ≤ x → -(A v * (x - y)) ≤ D v * h v x - D v * h v y ∧ D v * h v x - D v * h v y ≤ A v * (x - y) := by
+    intro v x y hxy
+    have h1 := hscaledlip v x y
+    rw [abs_of_nonneg (sub_nonneg.mpr hxy)] at h1
+    exact abs_le.mp h1
+  have hsignedint : ∀ v, |∫ x in (0 : ℝ)..1, D v * h v x| ≤ A v / 2 := by
+    intro v
+    calc |∫ x in (0 : ℝ)..1, D v * h v x|
+        = ‖∫ x in (0 : ℝ)..1, D v * h v x‖ := (Real.norm_eq_abs _).symm
+      _ ≤ ∫ x in (0 : ℝ)..1, ‖D v * h v x‖ :=
+          intervalIntegral.norm_integral_le_integral_norm zero_le_one
+      _ = ∫ x in (0 : ℝ)..1, |D v * h v x| := by
+          apply intervalIntegral.integral_congr
+          intro x _
+          show ‖D v * h v x‖ = |D v * h v x|
+          rw [Real.norm_eq_abs]
+      _ ≤ A v / 2 := hscaledint v
+  have hzero : ∀ v, A v = 0 → ∀ x : ℝ, 0 ≤ x → x ≤ 1 → h v x = 0 := by
+    intro v hv x hx0 hx1
+    have hle : |h v x| ≤ 0 := by
+      calc |h v x| ≤ A v / D v * x := hpoint v x hx0 hx1
+        _ = 0 := by rw [hv]; ring
+    exact abs_eq_zero.mp (le_antisymm hle (abs_nonneg _))
+  have hωeq : ∀ v, ω v = 1 + ∫ x in (0 : ℝ)..1, |h v x| := by
+    intro v
+    rw [hω v,
+      intervalIntegral.integral_add intervalIntegrable_const
+        ((hcont v).abs.intervalIntegrable 0 1)]
+    simp
+  have hω1 : ∀ v, 1 ≤ ω v := by
+    intro v
+    rw [hωeq v]
+    have hnn := hInt0 v
+    linarith
+  have hωpos : ∀ v, 0 < ω v :=
+    fun v => lt_of_lt_of_le one_pos (hω1 v)
+  have hωle : ∀ v, ω v ≤ 1 + A v / D v / 2 := by
+    intro v
+    rw [hωeq v]
+    have hle := hBint v
+    linarith
+  have hωone : ∀ v, A v / D v = 0 → ω v = 1 := by
+    intro v hv
+    have hle : (∫ x in (0 : ℝ)..1, |h v x|) ≤ 0 := by
+      have hle2 := hBint v
+      rw [hv] at hle2
+      calc (∫ x in (0 : ℝ)..1, |h v x|) ≤ (0 : ℝ) / 2 := hle2
+        _ = 0 := by norm_num
+    rw [hωeq v, le_antisymm hle (hInt0 v)]
+    simp
+  have hωt : ∀ v ∈ t, ω v = 1 := fun v hv => hωone v (by simp [hLt v hv])
+  have hωout : ∀ v, v ∉ s → ω v = 1 :=
+    fun v hv => hωone v (by simp [hLout v hv])
+  have hlogω : ∀ v, Real.log (ω v) ≤ A v / D v / 2 := by
+    intro v
+    have h1 := Real.log_le_sub_one_of_pos (hωpos v)
+    have h2 : ω v - 1 ≤ A v / D v / 2 := by
+      have := hωle v
+      linarith
+    exact le_trans h1 h2
+  have hratio0 : ∀ v, 0 ≤ A v / D v :=
+    fun v => div_nonneg (hA0 v) (le_of_lt (hDpos v))
+  have hDratio : ∀ v, D v * (A v / D v) = A v :=
+    fun v => mul_div_cancel₀ (A v) (ne_of_gt (hDpos v))
+  have hhalf : ∀ v, A v / (2 * D v) = A v / D v / 2 := by
+    intro v
+    rw [div_div, mul_comm (2 : ℝ) (D v)]
+  have hωle2 : ∀ v, ω v ≤ 1 + A v / (2 * D v) := by
+    intro v
+    rw [hhalf v]
+    exact hωle v
+  have hF1 : ∀ v, 1 ≤ ((Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) * ω v) := by
+    intro v
+    have hc1 : (1 : ℝ) ≤ (Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) := by
+      exact_mod_cast hcard1 v
+    have hmul := mul_le_mul hc1 (hω1 v) zero_le_one
+      (Nat.cast_nonneg _)
+    simpa using hmul
+  have hFpos : ∀ v, 0 < ((Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) * ω v) :=
+    fun v => lt_of_lt_of_le one_pos (hF1 v)
+  have hFout : ∀ v, v ∉ s → ((Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) * ω v) = 1 := by
+    intro v hv
+    rw [hcout v hv, hωout v hv]
+    simp
+  have hFt : ∀ v ∈ t, ((Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) * ω v) = 1 := by
+    intro v hv
+    rw [hct v hv, hωt v hv]
+    simp
+  have hFle : ∀ v, ((Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) * ω v) ≤ (((Fintype.card (IsLocalRing.ResidueField (R v)) ^ 2 + 1) : ℕ) : ℝ) * (1 + A v / D v / 2) := by
+    intro v
+    have hc : (Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) ≤ (((Fintype.card (IsLocalRing.ResidueField (R v)) ^ 2 + 1) : ℕ) : ℝ) := by
+      exact_mod_cast hcardCOMP v
+    exact mul_le_mul hc (hωle v) (le_of_lt (hωpos v))
+      (Nat.cast_nonneg _)
+  have hfinF : finprod (fun v => ((Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) * ω v)) =
+      ∏ v ∈ s \ t, ((Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) * ω v) := by
+    apply finprod_eq_prod_of_mulSupport_subset
+    intro v hv
+    rw [Finset.mem_coe]
+    simp only [Function.mulSupport, Set.mem_ofPred_eq] at hv
+    by_contra hnot
+    apply hv
+    by_cases hs : v ∈ s
+    · by_cases ht : v ∈ t
+      · exact hFt v ht
+      · exact absurd (Finset.mem_sdiff.mpr ⟨hs, ht⟩) hnot
+    · exact hFout v hs
+  have hfinω : finprod (fun v => ω v) = ∏ v ∈ s \ t, ω v := by
+    apply finprod_eq_prod_of_mulSupport_subset
+    intro v hv
+    rw [Finset.mem_coe]
+    simp only [Function.mulSupport, Set.mem_ofPred_eq] at hv
+    by_contra hnot
+    apply hv
+    by_cases hs : v ∈ s
+    · by_cases ht : v ∈ t
+      · exact hωt v ht
+      · exact absurd (Finset.mem_sdiff.mpr ⟨hs, ht⟩) hnot
+    · exact hωout v hs
+  have hprodle : ∀ (u : Finset ι) (a b : ι → ℝ),
+      (∀ v ∈ u, 0 ≤ a v) → (∀ v ∈ u, a v ≤ b v) →
+      ∏ v ∈ u, a v ≤ ∏ v ∈ u, b v := by
+    intro u
+    induction u using Finset.induction with
+    | empty =>
+      intro a b _ _
+      simp
+    | insert x u hx ih =>
+      intro a b ha hab
+      rw [Finset.prod_insert hx, Finset.prod_insert hx]
+      have h1 := ih a b
+        (fun v hv => ha v (Finset.mem_insert_of_mem hv))
+        (fun v hv => hab v (Finset.mem_insert_of_mem hv))
+      have hprodnn : 0 ≤ ∏ v ∈ u, a v :=
+        Finset.prod_nonneg
+          (fun v hv => ha v (Finset.mem_insert_of_mem hv))
+      exact mul_le_mul (hab x (Finset.mem_insert_self x u)) h1
+        hprodnn (le_trans (ha x (Finset.mem_insert_self x u))
+          (hab x (Finset.mem_insert_self x u)))
+  have hcanon0 : ∀ v, ∃ L : ℝ, 0 ≤ L ∧ L ≤ A v / D v ∧ (∀ x y : ℝ, |h v x - h v y| ≤ L * |x - y|) ∧ (∀ L' : ℝ, (∀ x y : ℝ, |h v x - h v y| ≤ L' * |x - y|) → L ≤ L') ∧ ω v ≤ 1 + L / 2 ∧ (L = 0 ↔ ∀ x : ℝ, h v x = 0) ∧ (A v = 0 → L = 0) ∧ (∀ L' : ℝ, (∀ x y : ℝ, |h v x - h v y| ≤ L' * |x - y|) → (∀ L'' : ℝ, (∀ x y : ℝ, |h v x - h v y| ≤ L'' * |x - y|) → L' ≤ L'') → L' = L) := by
+    intro v
+    set S : Set ℝ := {r : ℝ | ∃ x y : ℝ, x ≠ y ∧ r = |h v x - h v y| / |x - y|} with hSdef
+    have hboundS : ∀ r ∈ S, r ≤ A v / D v := by
+      intro r hr
+      obtain ⟨x, y, hxy, rfl⟩ := hr
+      rw [div_le_iff₀ (abs_pos.mpr (sub_ne_zero.mpr hxy))]
+      exact hlip v x y
+    have hbdd : BddAbove S := ⟨A v / D v, fun r hr => hboundS r hr⟩
+    have hmem1 : |h v 1 - h v 0| / |(1 : ℝ) - 0| ∈ S :=
+      ⟨1, 0, one_ne_zero, rfl⟩
+    have hne : S.Nonempty := ⟨_, hmem1⟩
+    have h0S : 0 ≤ sSup S :=
+      le_trans (div_nonneg (abs_nonneg _) (abs_nonneg _))
+        (le_csSup hbdd hmem1)
+    have hleS : sSup S ≤ A v / D v := csSup_le hne hboundS
+    have hLipS : ∀ x y : ℝ, |h v x - h v y| ≤ sSup S * |x - y| := by
+      intro x y
+      by_cases hxy : x = y
+      · subst hxy
+        simp
+      · have hmem : |h v x - h v y| / |x - y| ∈ S := ⟨x, y, hxy, rfl⟩
+        have hle := le_csSup hbdd hmem
+        rw [div_le_iff₀ (abs_pos.mpr (sub_ne_zero.mpr hxy))] at hle
+        exact hle
+    have hminS : ∀ L' : ℝ, (∀ x y : ℝ, |h v x - h v y| ≤ L' * |x - y|) →
+        sSup S ≤ L' := by
+      intro L' hL'
+      apply csSup_le hne
+      intro r hr
+      obtain ⟨x, y, hxy, rfl⟩ := hr
+      exact (div_le_iff₀ (abs_pos.mpr (sub_ne_zero.mpr hxy))).mpr (hL' x y)
+    have hωS : ω v ≤ 1 + sSup S / 2 := by
+      have hpointL : ∀ x : ℝ, 0 ≤ x → x ≤ 1 → |h v x| ≤ sSup S * x := by
+        intro x hx0 _hx1
+        have h1 := hLipS x 0
+        rw [hh0 v] at h1
+        rw [sub_zero, sub_zero, abs_of_nonneg hx0] at h1
+        exact h1
+      have hcalc : (∫ x in (0 : ℝ)..1, sSup S * x) = sSup S / 2 := by
+        rw [intervalIntegral.integral_const_mul, integral_id]
+        ring
+      have hnn : 0 ≤ ∫ x in (0 : ℝ)..1, (sSup S * x - |h v x|) := by
+        apply intervalIntegral.integral_nonneg zero_le_one
+        intro x hx
+        have hle := hpointL x hx.1 hx.2
+        linarith
+      rw [intervalIntegral.integral_sub (f := fun x => sSup S * x)
+        (g := fun x => |h v x|)
+        ((continuous_id.const_mul (sSup S)).intervalIntegrable 0 1)
+        ((hcont v).abs.intervalIntegrable 0 1), hcalc] at hnn
+      have heq := hωeq v
+      linarith
+    have hiffS : sSup S = 0 ↔ ∀ x : ℝ, h v x = 0 := by
+      constructor
+      · intro hL0 x
+        have h1 := hLipS x 0
+        rw [hL0, hh0 v] at h1
+        have h2 : |h v x| ≤ 0 := by simpa using h1
+        exact abs_eq_zero.mp (le_antisymm h2 (abs_nonneg _))
+      · intro hh
+        apply le_antisymm _ h0S
+        apply hminS
+        intro x y
+        rw [hh x, hh y]
+        simp
+    have hA0S : A v = 0 → sSup S = 0 := by
+      intro hAv
+      apply le_antisymm _ h0S
+      calc sSup S ≤ A v / D v := hleS
+        _ = 0 := by rw [hAv]; simp
+    refine ⟨sSup S, h0S, hleS, hLipS, hminS, hωS, hiffS, hA0S, ?_⟩
+    intro L' hLip' hmin'
+    exact le_antisymm (hmin' (sSup S) hLipS) (hminS L' hLip')
+  choose Lcan hLcan using hcanon0
+  have hcanon : ∃ L : ι → ℝ, (∀ v, 0 ≤ L v ∧ L v ≤ A v / D v ∧ (∀ x y : ℝ, |h v x - h v y| ≤ L v * |x - y|) ∧ (∀ L' : ℝ, (∀ x y : ℝ, |h v x - h v y| ≤ L' * |x - y|) → L v ≤ L') ∧ ω v ≤ 1 + L v / 2 ∧ (L v = 0 ↔ ∀ x : ℝ, h v x = 0) ∧ (A v = 0 → L v = 0) ∧ (∀ L' : ℝ, (∀ x y : ℝ, |h v x - h v y| ≤ L' * |x - y|) → (∀ L'' : ℝ, (∀ x y : ℝ, |h v x - h v y| ≤ L'' * |x - y|) → L' ≤ L'') → L' = L v)) ∧ finprod (fun v => ((Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) * ω v)) ≤ ∏ v ∈ s \ t, ((((Fintype.card (IsLocalRing.ResidueField (R v)) ^ 2 + 1) : ℕ) : ℝ) * (1 + L v / 2)) := by
+    refine ⟨Lcan, hLcan, ?_⟩
+    rw [hfinF]
+    apply hprodle
+    · intro v _
+      exact le_trans zero_le_one (hF1 v)
+    · intro v _
+      have hc : (Nat.card (Set.range fun P : ((W v).baseChange (F v)).toProjective.Point => Set.image (P + ·) {Q : ((W v).baseChange (F v)).toProjective.Point | ∃ q : Fin 3 → (R v), Q.point = ⟦fun i => algebraMap (R v) (F v) (q i)⟧ ∧ ((W v).map (IsLocalRing.residue (R v))).toProjective.Nonsingular (fun i => IsLocalRing.residue (R v) (q i))}) : ℝ) ≤ (((Fintype.card (IsLocalRing.ResidueField (R v)) ^ 2 + 1) : ℕ) : ℝ) := by
+        exact_mod_cast hcardCOMP v
+      exact mul_le_mul hc (hLcan v).2.2.2.2.1 (le_of_lt (hωpos v))
+        (Nat.cast_nonneg _)
+  refine ⟨hid, hredcoord, hprim, huniq, hresclass, htraj, hsignedabs, hsignedlip, hsignedint, hlip, hzero, hcard1,
+    hω1, hωt, hωout, hωle, hlogω, hfinF, hfinω,
+    ?_, ?_, hcanon⟩
+  · rw [hfinF]
+    have hle := hprodle (s \ t) (fun _ => (1 : ℝ)) _
+      (fun v _ => zero_le_one) (fun v _ => hF1 v)
+    simpa using hle
+  · rw [hfinω]
+    have hle := hprodle (s \ t) (fun _ => (1 : ℝ)) _
+      (fun v _ => zero_le_one) (fun v _ => hω1 v)
+    simpa using hle
