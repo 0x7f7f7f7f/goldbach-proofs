@@ -1,0 +1,130 @@
+import Mathlib
+
+theorem Conjectures.ZeroErrorCodes.HeptagonFiftySecondSqueezeCertificate : (∃ K : Finset (Fin 26 → (ZMod 7 × ZMod 7)), 100000000000000000000000000 ≤ K.card ∧ ∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ (∀ i : Fin 26, ((b i).1 - (a i).1 ∈ ({0, 1, 6} : Finset _)) ∧ ((b i).2 - (a i).2 ∈ ({0, 1, 6} : Finset _)))) ∧ (∀ K : Finset (Fin 26 → (ZMod 7 × ZMod 7)), (∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ (∀ i : Fin 26, ((b i).1 - (a i).1 ∈ ({0, 1, 6} : Finset _)) ∧ ((b i).2 - (a i).2 ∈ ({0, 1, 6} : Finset _)))) → K.card ≤ 19567633533440086420628064953) ∧ 3 ^ 52 < 100000000000000000000000000 ∧ 100000000000000000000000000 ≤ 19567633533440086420628064953 := by
+  have hcoord : ∀ (p q r s : ZMod 7), r + s = p + q →
+      s - q ∈ ({0, 1, 6} : Finset (ZMod 7)) →
+      r - p ∈ ({0, 1, 6} : Finset (ZMod 7)) := by
+    intro p q r s e hs
+    have h : s - q = 0 ∨ s - q = 1 ∨ s - q = 6 := by
+      simpa using hs
+    rcases h with h | h | h
+    · have h2 : r - p = 0 := by linear_combination e - h
+      simp [h2]
+    · have h2 : r - p = -1 := by linear_combination e - h
+      rw [h2]; decide
+    · have h2 : r - p = -6 := by linear_combination e - h
+      rw [h2]; decide
+  have hupper : ∀ {α : Type} [AddCommGroup α] [Fintype α] [DecidableEq α] (close : α → α → Prop),
+      (∀ a b v w : α, b + w = a + v → close v w → close a b) →
+      ∀ K S : Finset α, (∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ close a b) →
+      (∀ v ∈ S, ∀ w ∈ S, close v w) → S.card * K.card ≤ Fintype.card α := by
+    intro α _ _ _ close htrans K S hK hS
+    have hdisj : ∀ v ∈ S, ∀ w ∈ S, v ≠ w →
+        Disjoint (K.image fun x => x + v) (K.image fun x => x + w) := by
+      intro v hv w hw hvw
+      rw [Finset.disjoint_left]
+      intro x hx hy
+      obtain ⟨a, ha, rfl⟩ := Finset.mem_image.mp hx
+      obtain ⟨b, hb, hbw⟩ := Finset.mem_image.mp hy
+      have hab : a ≠ b := by
+        rintro rfl
+        exact hvw (add_left_cancel hbw).symm
+      exact hK a ha b hb hab (htrans a b v w hbw (hS v hv w hw))
+    have hunion : (S.biUnion fun v => K.image fun x => x + v).card =
+        S.card * K.card := by
+      rw [Finset.card_biUnion hdisj]
+      calc (∑ v ∈ S, (K.image fun x => x + v).card)
+          = ∑ _v ∈ S, K.card :=
+            Finset.sum_congr rfl fun v _ =>
+              Finset.card_image_of_injective K (fun x y h => add_right_cancel h)
+        _ = S.card * K.card := by
+            rw [Finset.sum_const, smul_eq_mul]
+    have hle : (S.biUnion fun v => K.image fun x => x + v).card ≤
+        Fintype.card α := by
+      have h := Finset.card_le_card (Finset.subset_univ
+        (S.biUnion fun v => K.image fun x => x + v))
+      rwa [Finset.card_univ] at h
+    omega
+  have hlower : ∀ {α β : Type} [DecidableEq α] [DecidableEq β] (closeA : α → α → Prop) (closeB : β → β → Prop)
+      (K : Finset α) (L : Finset β),
+      (∀ a ∈ K, ∀ b ∈ K, a ≠ b → ¬ closeA a b) →
+      (∀ a ∈ L, ∀ b ∈ L, a ≠ b → ¬ closeB a b) →
+      (K ×ˢ L).card = K.card * L.card ∧
+      ∀ a ∈ K ×ˢ L, ∀ b ∈ K ×ˢ L, a ≠ b → ¬ (closeA a.1 b.1 ∧ closeB a.2 b.2) := by
+    intro α β _ _ closeA closeB K L hK hL
+    refine ⟨Finset.card_product K L, ?_⟩
+    intro a ha b hb hab hclose
+    obtain ⟨ha1, ha2⟩ := Finset.mem_product.mp ha
+    obtain ⟨hb1, hb2⟩ := Finset.mem_product.mp hb
+    by_cases h1 : a.1 = b.1
+    · have h2 : a.2 ≠ b.2 := fun h => hab (Prod.ext h1 h)
+      exact hL a.2 ha2 b.2 hb2 h2 hclose.2
+    · exact hK a.1 ha1 b.1 hb1 h1 hclose.1
+  have hK10 : ∀ a ∈ ({(0, 4), (0, 6), (1, 2), (2, 4), (3, 1), (3, 6), (4, 3), (5, 0),
+        (5, 5), (6, 2)} : Finset (ZMod 7 × ZMod 7)),
+      ∀ b ∈ ({(0, 4), (0, 6), (1, 2), (2, 4), (3, 1), (3, 6), (4, 3), (5, 0),
+        (5, 5), (6, 2)} : Finset (ZMod 7 × ZMod 7)), a ≠ b →
+      ¬ ((b.1 - a.1 ∈ ({0, 1, 6} : Finset (ZMod 7))) ∧
+        (b.2 - a.2 ∈ ({0, 1, 6} : Finset (ZMod 7)))) := by
+    intro a ha b hb hab
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ha hb
+    rcases ha with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      rcases hb with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
+      first | exact (hab rfl).elim | decide
+  obtain ⟨K10v, hK10card, hK10v'⟩ : ∃ S : Finset (ZMod 7 × ZMod 7),
+      S.card = 10 ∧ ∀ a ∈ S, ∀ b ∈ S, a ≠ b →
+      ¬ ((b.1 - a.1 ∈ ({0, 1, 6} : Finset (ZMod 7))) ∧
+        (b.2 - a.2 ∈ ({0, 1, 6} : Finset (ZMod 7)))) :=
+    ⟨({(0, 4), (0, 6), (1, 2), (2, 4), (3, 1), (3, 6), (4, 3), (5, 0), (5, 5), (6, 2)} : Finset (ZMod 7 × ZMod 7)), by decide, hK10⟩
+  refine ⟨⟨Fintype.piFinset (fun _ : Fin 26 => K10v), ?_, ?_⟩,
+    ?_, by norm_num, by norm_num⟩
+  · have hkpi : (Fintype.piFinset (fun _ : Fin 26 => K10v)).card = 10 ^ 26 := by
+      rw [Fintype.card_piFinset]
+      calc (∏ i : Fin 26, K10v.card) = ∏ _i : Fin 26, 10 :=
+            Finset.prod_congr rfl (fun i _ => hK10card)
+        _ = 10 ^ 26 := by
+            rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    rw [hkpi]
+    norm_num
+  · intro a ha b hb hab hclose
+    obtain ⟨j, hj⟩ := Function.ne_iff.mp hab
+    have ha10 : a j ∈ K10v := Fintype.mem_piFinset.mp ha j
+    have hb10 : b j ∈ K10v := Fintype.mem_piFinset.mp hb j
+    exact hK10v' (a j) ha10 (b j) hb10 hj (hclose j)
+  · intro K hK
+    have hScard : (Fintype.piFinset (fun _ : Fin 26 => ({0, 1} : Finset (ZMod 7)) ×ˢ ({0, 1} : Finset (ZMod 7)))).card = 4503599627370496 := by
+      rw [Fintype.card_piFinset]
+      calc (∏ i : Fin 26, (({0, 1} : Finset (ZMod 7)) ×ˢ
+              ({0, 1} : Finset (ZMod 7))).card) = ∏ _i : Fin 26, 4 :=
+            Finset.prod_congr rfl (fun i _ => by decide)
+        _ = 4503599627370496 := by
+            rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+            norm_num
+    have htotal : Fintype.card (Fin 26 → (ZMod 7 × ZMod 7)) = 88124787089723195184393736687912818113311201 := by
+      simp [Fintype.card_pi]
+    have h := hupper (fun a b : (Fin 26 → (ZMod 7 × ZMod 7)) => (∀ i : Fin 26, ((b i).1 - (a i).1 ∈ ({0, 1, 6} : Finset _)) ∧ ((b i).2 - (a i).2 ∈ ({0, 1, 6} : Finset _))))
+      (by
+        intro a b v w e hclose i
+        have ei : b i + w i = a i + v i := congrFun e i
+        have ei1 : (b i).1 + (w i).1 = (a i).1 + (v i).1 :=
+          congrArg Prod.fst ei
+        have ei2 : (b i).2 + (w i).2 = (a i).2 + (v i).2 :=
+          congrArg Prod.snd ei
+        exact ⟨hcoord (a i).1 (v i).1 (b i).1 (w i).1 ei1 (hclose i).1,
+          hcoord (a i).2 (v i).2 (b i).2 (w i).2 ei2 (hclose i).2⟩)
+      K (Fintype.piFinset (fun _ : Fin 26 => ({0, 1} : Finset (ZMod 7)) ×ˢ ({0, 1} : Finset (ZMod 7)))) hK
+      (by
+        intro v hv w hw i
+        have hvi : v i ∈ ({0, 1} : Finset (ZMod 7)) ×ˢ
+            ({0, 1} : Finset (ZMod 7)) := Fintype.mem_piFinset.mp hv i
+        have hwi : w i ∈ ({0, 1} : Finset (ZMod 7)) ×ˢ
+            ({0, 1} : Finset (ZMod 7)) := Fintype.mem_piFinset.mp hw i
+        obtain ⟨hv1, hv2⟩ := Finset.mem_product.mp hvi
+        obtain ⟨hw1, hw2⟩ := Finset.mem_product.mp hwi
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hv1 hw1 hv2 hw2
+        rcases hv1 with h1 | h1 <;> rcases hw1 with h2 | h2 <;>
+          rcases hv2 with h3 | h3 <;> rcases hw2 with h4 | h4 <;>
+          rw [h1, h2, h3, h4] <;> decide)
+    rw [hScard, htotal] at h
+    omega
+
