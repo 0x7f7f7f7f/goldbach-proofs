@@ -1347,7 +1347,7 @@ private structure KProofDeps where
 
 unsafe def checkKProofWithContext (ctx : StmtContext) (modStr stmtPath kind : String)
     (depPaths : List String) (leafPath : String) (certify : Bool := false)
-    (cert : Option KProofDeps := none) : IO (UInt32 × Array String) := do
+    (cert : Option KProofDeps := none) (projectBundle : Bool := false) : IO (UInt32 × Array String) := do
   let mod := modStr.toName
   unless kind == "check" || kind == "refute" || kind == "reduce" do
     return (3, #[s!"kind must be check, refute or reduce, got {kind}"])
@@ -1366,7 +1366,9 @@ unsafe def checkKProofWithContext (ctx : StmtContext) (modStr stmtPath kind : St
       | .error msg => return formatReject "kproof" s!"malformed kproof artifact: {msg}"
       | .ok d => pure d
     let m := decoded.module
-    if certify && !cacheableModule m then return (4, #[])
+    if certify && !projectBundle && !cacheableModule m then return (4, #[])
+    if projectBundle && (System.FilePath.mk path).fileName != some (m.toString ++ ".kproof") then
+      return formatReject "kproof" s!"unexpected project module {m}"
     if isLeaf && m != mod then
       return formatReject "kproof" s!"kproof declares module {m}, expected {mod}"
     unless isProject m && !isDefs m && !ctx.stmtModules.contains m do
@@ -1392,6 +1394,29 @@ unsafe def checkKProofWithContext (ctx : StmtContext) (modStr stmtPath kind : St
         return formatReject "redeclares" s!"{m} redeclares {c.name} already provided by another module"
       if depNames.contains c.name then return (4, #[])
       consts := consts.insert c.name c
+  -- Project submissions may introduce definitions as well as multiple theorems.
+  -- Only consume decoded constants here. Never load contributor .olean initializers.
+  if projectBundle then
+    if consts.isEmpty then return formatReject "empty" "no declarations in project bundle"
+    let env ← try
+      pure (← ctx.libEnv.replay consts)
+    catch e =>
+      return formatReject "kernel" s!"kernel replay failed: {e}"
+    unless env.quotInit == ctx.libEnv.quotInit do
+      return formatReject "kernel" "quotient state changed"
+    let checked (n : Name) : Option ConstantInfo := do
+      let ci ← env.find? n
+      if ci.isUnsafe || ci.isPartial then none else some ci
+    let mut audit : Walk := {}
+    for (n, _) in consts.toList do
+      let (_, next) := (walk checked n).run audit
+      audit := next
+    unless audit.missing.isEmpty do
+      return formatReject "kernel" s!"unverified declarations: {audit.missing.toList}"
+    let forbidden := audit.axioms.filter (!allowedAxioms.contains ·)
+    unless forbidden.isEmpty do
+      return formatReject "axiom" s!"forbidden axioms: {forbidden.toList}"
+    return (0, #[s!"PROJECT VERIFIED {projectModules.size} modules {consts.size} declarations"])
   if certify then
     let data : KProofDeps := ⟨projectModules, consts.keys.toArray, ← checkedDelta ctx.libEnv consts⟩
     discard <| CompactedRegion.save "/replay-out/module.kernel" `KProofKernelCache data #[] none
@@ -1470,6 +1495,10 @@ unsafe def main (args : List String) : IO UInt32 := do
       ResearchChecker.run mod stmt kind (some .imports)
     | ["--export-kproof", mod, outPath] =>
       ResearchChecker.exportKProofFile mod outPath
+    | "--check-project-bundle" :: file :: files =>
+      match ← ResearchChecker.loadStmtContext with
+      | .error res => ResearchChecker.emitResult res
+      | .ok ctx => ResearchChecker.emitResult (← ResearchChecker.checkKProofWithContext ctx "" "" "check" (file :: files) "" true none true)
     | "--certify-kproof-deps" :: dep :: deps =>
       match ← ResearchChecker.loadStmtContext with
       | .error res => ResearchChecker.emitResult res

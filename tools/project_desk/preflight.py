@@ -1,0 +1,109 @@
+"""Read-only preflight for the project runner. Never execute files from the PR here."""
+import json
+import os
+import re
+import subprocess
+import sys
+import urllib.request
+
+
+def demand(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def check_review(pr, reviews, checks, *, app_id, head, base, directory):
+    demand(pr["state"] == "open" and not pr["draft"], "PR must be open for review")
+    demand(pr["base"]["ref"] == "main" and pr["base"]["sha"] == base and pr["head"]["sha"] == head,
+           "stale head or base")
+    demand(re.fullmatch(r"lean/Conjectures/[A-Za-z][A-Za-z0-9_]*/Contributors/[A-Za-z][A-Za-z0-9_]*/S[0-9]{6,}/", directory),
+           "invalid submission root")
+    latest = {}
+    for review in sorted(reviews, key=lambda r: (r.get("submitted_at") or "", r["id"])):
+        if review["user"]["id"] == pr["user"]["id"]:
+            continue
+        if review["state"] in {"CHANGES_REQUESTED", "APPROVED", "DISMISSED"}:
+            latest[review["user"]["id"]] = review
+    demand(not any(r["state"] == "CHANGES_REQUESTED" for r in latest.values()), "changes requested")
+    runs = [r for r in checks if str(r["app"]["id"]) == app_id and r["name"] == "Project / Peer review"
+            and r["head_sha"] == head]
+    demand(bool(runs), "missing project review check")
+    run = max(runs, key=lambda r: r["id"])
+    demand(run["conclusion"] == "success", "review check not successful")
+    receipt = json.loads(run["external_id"])
+    demand(receipt["pr"] == pr["number"] and receipt["directory"] == directory,
+           "different PR or directory")
+    reviewer = latest.get(receipt["reviewer"])
+    demand(reviewer and reviewer["state"] == "APPROVED" and reviewer["commit_id"] == head
+           and reviewer["id"] == receipt["review"], "missing current independent approval")
+
+
+def inventory(entries, directory):
+    modules = []
+    for mode, status, path in entries:
+        demand(mode == "100644" and status == "A", "changes must add regular files only")
+        demand(re.fullmatch(re.escape(directory) + r"(?:[A-Za-z][A-Za-z0-9_]*/)*[A-Za-z][A-Za-z0-9_]*\.lean", path),
+               "file outside assigned submission directory")
+        modules.append(path[5:-5].replace("/", "."))
+    demand(modules and len({m.casefold() for m in modules}) == len(modules), "empty or ambiguous submission")
+    return sorted(modules)
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args]).decode().strip()
+
+
+def changed(base, head):
+    raw = subprocess.check_output(["git", "diff", "--no-renames", "--raw", "-z", base + "..." + head])
+    fields = raw.decode().split("\0")
+    for i in range(0, len(fields)-1, 2):
+        _, mode, _, _, status = fields[i].split()
+        yield mode, status, fields[i+1]
+
+
+def dependencies(modules, read_source):
+    """Resolve explicit project imports from trusted base, never from build output."""
+    pending = list(modules)
+    visited = set()
+    while pending:
+        module = pending.pop()
+        if module in visited:
+            continue
+        visited.add(module)
+        demand(len(visited) <= 1024, "project import limit exceeded")
+        for line in read_source(module).splitlines():
+            matched = re.fullmatch(r"\s*(?:public\s+)?import\s+(Conjectures(?:\.[A-Za-z_][A-Za-z0-9_]*)+)\s*(?:--.*)?", line)
+            if matched:
+                pending.append(matched[1])
+    return sorted(visited.difference(modules))
+
+
+def check_live():
+    number = int(os.environ["PR_NUMBER"])
+    head, base, folder = (os.environ[k] for k in ("REVIEWED_HEAD", "GITHUB_SHA", "SUBMISSION_DIRECTORY"))
+    demand(re.fullmatch("[0-9a-f]{40}", head) and re.fullmatch("[0-9a-f]{40}", base), "invalid revision")
+    repo = os.environ["GITHUB_REPOSITORY"]
+    def read(path):
+        req = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}",
+                                     headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"]})
+        with urllib.request.urlopen(req, timeout=20) as response:
+            return json.load(response)
+    pr = read(f"pulls/{number}")
+    reviews = read(f"pulls/{number}/reviews?per_page=100")
+    checks = read(f"commits/{head}/check-runs?per_page=100&filter=all")
+    demand(len(reviews)<100 and checks["total_count"]<=100, "incomplete review inventory")
+    check_review(pr, reviews, checks["check_runs"], app_id=os.environ["PROJECT_APP_ID"],
+                 head=head, base=base, directory=folder)
+    if "--inventory" in sys.argv:
+        demand(git("rev-parse", "HEAD") == base, "runner is not at base")
+        demand(not git("ls-tree", "-r", "--name-only", base, "--", folder), "directory already exists")
+        modules = inventory(changed(base, head), folder)
+        demand(len(modules) == pr["changed_files"], "incomplete diff")
+        def source(module):
+            revision = head if module in modules else base
+            return git("show", revision + ":lean/" + module.replace(".", "/") + ".lean")
+        print(json.dumps(dict(modules=modules, imports=dependencies(modules, source))))
+
+
+if __name__ == "__main__":
+    check_live()

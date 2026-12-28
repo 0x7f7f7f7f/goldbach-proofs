@@ -1,0 +1,134 @@
+name: Project desk verification
+run-name: Project PR ${{ inputs.pr }} at ${{ inputs.head }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Reviewed pull request number
+        required: true
+      head:
+        description: Reviewed commit
+        required: true
+      directory:
+        description: Server-assigned submission directory
+        required: true
+
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+
+env:
+  PR_NUMBER: ${{ inputs.pr }}
+  REVIEWED_HEAD: ${{ inputs.head }}
+  SUBMISSION_DIRECTORY: ${{ inputs.directory }}
+  PROJECT_APP_ID: ${{ vars.PROJECT_APP_ID }}
+
+jobs:
+  gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      modules: ${{ steps.files.outputs.modules }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/project_desk
+          fetch-depth: 1
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/main
+          python tools/project_desk/preflight.py
+          git remote set-url origin "https://github.com/$GITHUB_REPOSITORY.git"
+          git fetch --no-tags --filter=blob:none --unshallow origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$REVIEWED_HEAD"
+          modules=$(python tools/project_desk/preflight.py --inventory)
+          echo "modules=$modules" >> "$GITHUB_OUTPUT"
+
+  compile:
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            lean
+            tools/project_desk
+      - name: Prepare pinned toolchain and checker
+        working-directory: lean
+        run: |
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          lake exe cache get
+          lake build checklemma ResearchSupport.Defs
+      - name: Export untrusted proof objects
+        env:
+          MODULES: ${{ needs.gate.outputs.modules }}
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 --no-tags --filter=blob:none origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$REVIEWED_HEAD"
+          git restore --source="$REVIEWED_HEAD" --worktree -- "$SUBMISSION_DIRECTORY"
+          mkdir exports
+          cd lean
+          mapfile -t modules < <(jq -r '.modules[]' <<< "$MODULES")
+          lake build "${modules[@]}"
+          for m in "${modules[@]}"; do
+            lake env .lake/build/bin/checklemma --export-kproof "$m" "../exports/$m.kproof"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: project-proofs
+          path: exports/*.kproof
+          if-no-files-found: error
+          retention-days: 1
+
+  replay:
+    needs: [gate, compile]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            lean
+            tools/project_desk
+      - uses: actions/download-artifact@v4
+        with:
+          name: project-proofs
+          path: exports
+      - name: Verify every declaration in a fresh trusted environment
+        working-directory: lean
+        env:
+          MODULES: ${{ needs.gate.outputs.modules }}
+        run: |
+          set -euo pipefail
+          curl -fsSL https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          export PATH="$HOME/.elan/bin:$PATH"
+          lake exe cache get
+          lake build checklemma ResearchSupport.Defs
+          mapfile -t proofs < <(jq -r '.modules[] | "../exports/" + . + ".kproof"' <<< "$MODULES")
+          test "${#proofs[@]}" -gt 0
+          mapfile -t trusted < <(jq -r '.imports[]' <<< "$MODULES")
+          if (( ${#trusted[@]} )); then
+            lake build "${trusted[@]}"
+            mkdir -p ../dependencies
+            for m in "${trusted[@]}"; do
+              lake env .lake/build/bin/checklemma --export-kproof "$m" "../dependencies/$m.kproof"
+              proofs+=("../dependencies/$m.kproof")
+            done
+          fi
+          lake env .lake/build/bin/checklemma --check-project-bundle "${proofs[@]}"
+      - name: Recheck approval and base
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/project_desk/preflight.py
