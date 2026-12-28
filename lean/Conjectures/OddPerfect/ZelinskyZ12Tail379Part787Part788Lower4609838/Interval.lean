@@ -1,0 +1,34 @@
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Chunk787At2304838
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Chunk787At2504838
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Chunk787At2704838
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Chunk787At2904838
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Chunk787At3104838
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Chunk787At3304838
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Chunk787At3504838
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Chunk787At3704838
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Chunk787At3904838
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Chunk787At4104838
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Chunk787At4304838
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Chunk787At4504838
+import Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838.Slice
+
+namespace Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838
+
+open Conjectures.OddPerfect.ZelinskyZ12Tail353Middle
+set_option maxHeartbeats 180000000 in
+set_option maxRecDepth 16384 in
+theorem segment : WideRows.Chain 76059648 25353205 2304838 4609838 :=
+  (WideRows.Chain.join (WideRows.Chain.join (WideRows.Chain.join chain787at2304838
+ (WideRows.Chain.join chain787at2504838
+ chain787at2704838))
+ (WideRows.Chain.join chain787at2904838
+ (WideRows.Chain.join chain787at3104838
+ chain787at3304838)))
+ (WideRows.Chain.join (WideRows.Chain.join chain787at3504838
+ (WideRows.Chain.join chain787at3704838
+ chain787at3904838))
+ (WideRows.Chain.join chain787at4104838
+ (WideRows.Chain.join chain787at4304838
+ chain787at4504838))))
+
+end Conjectures.OddPerfect.ZelinskyZ12Tail379Part787Part788Lower4609838
