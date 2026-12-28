@@ -12,12 +12,37 @@ def demand(value, message):
         raise ValueError(message)
 
 
-def check_review(pr, reviews, checks, *, app_id, head, base, directory):
+def compatible_base(read, original, current, root):
+    """Match the project gate and reconciler. Only tolerate other desks' new Lean modules."""
+    if original == current:
+        return True
+    if not all(re.fullmatch("[0-9a-f]{40}", sha) for sha in (original, current)):
+        return False
+    diff = read(f"compare/{original}...{current}")
+    files, commits = diff.get("files") or [], diff.get("commits") or []
+    # A compare response may omit files beyond 300 or commits beyond 250.
+    if not (diff.get("status") == "ahead" and 0 < len(files) < 300 and
+            diff.get("total_commits") == len(commits) < 250 and commits and
+            diff["base_commit"]["sha"] == diff["merge_base_commit"]["sha"] == original and
+            commits[-1]["sha"] == current):
+        return False
+    for change in files:
+        path = change.get("filename", "")
+        if (change.get("status") != "added" or change.get("previous_filename") or
+                not re.fullmatch(r"lean/Conjectures/[A-Za-z][A-Za-z0-9_]*/(?:[A-Za-z][A-Za-z0-9_]*/)*[A-Za-z][A-Za-z0-9_]*\.lean", path)
+                or path.casefold().startswith(root.casefold() + "/")):
+            return False
+    return True
+
+
+def check_review(pr, reviews, checks, *, app_id, head, base, directory, read=None):
     demand(pr["state"] == "open" and not pr["draft"], "PR must be open for review")
-    demand(pr["base"]["ref"] == "main" and pr["base"]["sha"] == base and pr["head"]["sha"] == head,
-           "stale head or base")
+    demand(pr["base"]["ref"] == "main" and pr["head"]["sha"] == head, "stale head or target")
     demand(re.fullmatch(r"lean/Conjectures/[A-Za-z][A-Za-z0-9_]*/Contributors/[A-Za-z][A-Za-z0-9_]*/S[0-9]{6,}/", directory),
            "invalid submission root")
+    if pr["base"]["sha"] != base:
+        demand(read is not None and compatible_base(read, base, pr["base"]["sha"],
+                                                    directory.split("/Contributors/")[0]), "stale base")
     latest = {}
     for review in sorted(reviews, key=lambda r: (r.get("submitted_at") or "", r["id"])):
         if review["user"]["id"] == pr["user"]["id"]:
@@ -93,7 +118,7 @@ def check_live():
     checks = read(f"commits/{head}/check-runs?per_page=100&filter=all")
     demand(len(reviews)<100 and checks["total_count"]<=100, "incomplete review inventory")
     check_review(pr, reviews, checks["check_runs"], app_id=os.environ["PROJECT_APP_ID"],
-                 head=head, base=base, directory=folder)
+                 head=head, base=base, directory=folder, read=read)
     if "--inventory" in sys.argv:
         demand(git("rev-parse", "HEAD") == base, "runner is not at base")
         demand(not git("ls-tree", "-r", "--name-only", base, "--", folder), "directory already exists")

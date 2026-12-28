@@ -33,6 +33,34 @@ class GateTest(unittest.TestCase):
         self.assertEqual(dependencies(["Conjectures.New"], files.__getitem__),
                          ["Conjectures.Base", "Conjectures.Shared"])
 
+    def test_upstream_changes_are_limited_to_new_modules_in_other_desks(self):
+        before, after = "a"*40, "b"*40
+        self.pr["base"]["sha"] = after
+        item = dict(filename="lean/Conjectures/Another/Result.lean", status="added")
+        diff = dict(status="ahead", total_commits=1, commits=[dict(sha=after)],
+                    base_commit=dict(sha=before), merge_base_commit=dict(sha=before), files=[item])
+
+        def gate(**changes):
+            def read(path):
+                self.assertEqual(path, f"compare/{before}...{after}")
+                return dict(diff, **changes)
+            check_review(self.pr, [self.review], [self.run], app_id="4", head="head",
+                         base=before, directory=self.path, read=read)
+
+        gate()
+        for path in ("lean/Conjectures/Sample/New.lean", "lean/Conjectures/sample/Other.lean",
+                     "lean/CheckLemma.lean", "lean/lean-toolchain", ".github/workflows/project-desk.yml"):
+            with self.assertRaisesRegex(ValueError, "stale base"):
+                gate(files=[item, dict(item, filename=path)])
+        for changes in (dict(status="diverged"), dict(total_commits=2), dict(files=[item]*300),
+                        dict(merge_base_commit=dict(sha="c"*40)), dict(commits=[dict(sha=before)]),
+                        dict(files=[dict(item, status="modified")]), dict(files=[])):
+            with self.assertRaisesRegex(ValueError, "stale base"):
+                gate(**changes)
+        self.review["state"] = "DISMISSED"
+        with self.assertRaisesRegex(ValueError, "independent approval"):
+            gate()
+
     def test_late_submission_of_older_draft(self):
         self.review["submitted_at"] = "2026-01-01T12:00:00Z"
         later = dict(self.review, id=10, state="CHANGES_REQUESTED", submitted_at="2026-01-01T12:01:00Z")
