@@ -1,0 +1,48 @@
+import Mathlib
+
+theorem DPhi37 : ∀ A B C D E F G H I J K L M N O P Q R : ℤ, (Polynomial.C A + Polynomial.C B * Polynomial.X + Polynomial.C C * Polynomial.X ^ 2 + Polynomial.C D * Polynomial.X ^ 3 + Polynomial.C E * Polynomial.X ^ 4 + Polynomial.C F * Polynomial.X ^ 5 + Polynomial.C G * Polynomial.X ^ 6 + Polynomial.C H * Polynomial.X ^ 7 + Polynomial.C I * Polynomial.X ^ 8 + Polynomial.C J * Polynomial.X ^ 9 + Polynomial.C K * Polynomial.X ^ 10 + Polynomial.C L * Polynomial.X ^ 11 + Polynomial.C M * Polynomial.X ^ 12 + Polynomial.C N * Polynomial.X ^ 13 + Polynomial.C O * Polynomial.X ^ 14 + Polynomial.C P * Polynomial.X ^ 15 + Polynomial.C Q * Polynomial.X ^ 16 + Polynomial.C R * Polynomial.X ^ 17).natDegree ≤ 17 := by
+  intro A B C D E F G H I J K L M N O P Q R
+  first
+    | exact Polynomial.natDegree_le_of_degree_le (by compute_degree!)
+    | compute_degree!
+    | (rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
+       intro n hn
+       simp [Polynomial.coeff_C, Polynomial.coeff_X, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
+       omega)
+
+theorem MPhi37 : Polynomial.map (Int.castRingHom (ZMod 37)) (Polynomial.X ^ 18 + Polynomial.X ^ 17 - 17 * Polynomial.X ^ 16 - 16 * Polynomial.X ^ 15 + 120 * Polynomial.X ^ 14 + 105 * Polynomial.X ^ 13 - 455 * Polynomial.X ^ 12 - 364 * Polynomial.X ^ 11 + 1001 * Polynomial.X ^ 10 + 715 * Polynomial.X ^ 9 - 1287 * Polynomial.X ^ 8 - 792 * Polynomial.X ^ 7 + 924 * Polynomial.X ^ 6 + 462 * Polynomial.X ^ 5 - 330 * Polynomial.X ^ 4 - 120 * Polynomial.X ^ 3 + 45 * Polynomial.X ^ 2 + 9 * Polynomial.X - 1 : Polynomial ℤ) = (Polynomial.X - Polynomial.C (2 : ZMod 37)) ^ 18 := by
+  have hm : (Polynomial.X ^ 18 + Polynomial.X ^ 17 - 17 * Polynomial.X ^ 16 - 16 * Polynomial.X ^ 15 + 120 * Polynomial.X ^ 14 + 105 * Polynomial.X ^ 13 - 455 * Polynomial.X ^ 12 - 364 * Polynomial.X ^ 11 + 1001 * Polynomial.X ^ 10 + 715 * Polynomial.X ^ 9 - 1287 * Polynomial.X ^ 8 - 792 * Polynomial.X ^ 7 + 924 * Polynomial.X ^ 6 + 462 * Polynomial.X ^ 5 - 330 * Polynomial.X ^ 4 - 120 * Polynomial.X ^ 3 + 45 * Polynomial.X ^ 2 + 9 * Polynomial.X - 1 : Polynomial ℤ) = (Polynomial.X - Polynomial.C (2 : ℤ)) ^ 18 + Polynomial.C 37 * ((-7085) * Polynomial.X ^ 0 + (63765) * Polynomial.X ^ 1 + (-270999) * Polynomial.X ^ 2 + (722664) * Polynomial.X ^ 3 + (-1355010) * Polynomial.X ^ 4 + (1897014) * Polynomial.X ^ 5 + (-2055060) * Polynomial.X ^ 6 + (1761480) * Polynomial.X ^ 7 + (-1211067) * Polynomial.X ^ 8 + (672815) * Polynomial.X ^ 9 + (-302731) * Polynomial.X ^ 10 + (110084) * Polynomial.X ^ 11 + (-32123) * Polynomial.X ^ 12 + (7413) * Polynomial.X ^ 13 + (-1320) * Polynomial.X ^ 14 + (176) * Polynomial.X ^ 15 + (-17) * Polynomial.X ^ 16 + (1) * Polynomial.X ^ 17 : Polynomial ℤ) := by
+    rw [show Polynomial.C (2 : ℤ) = 2 by simp, show Polynomial.C (37 : ℤ) = 37 by simp]
+    ring
+  rw [hm]
+  simp [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C, show Int.castRingHom (ZMod 37) 37 = 0 by decide, show Int.castRingHom (ZMod 37) 2 = 2 by decide]
+  have h37p : (37 : Polynomial (ZMod 37)) = 0 := by
+    rw [← Polynomial.C_ofNat, show (37 : ZMod 37) = 0 by decide]
+    exact Polynomial.C_0
+  have h2p : (2 : Polynomial (ZMod 37)) = Polynomial.C 2 := by first | rfl | simp [Polynomial.C_ofNat]
+  rw [h37p, h2p]
+  simp
+
+theorem RPhi37 : ∀ A B C D E F G H I J K L M N O P Q R : ℤ, ((Polynomial.resultant (Polynomial.X ^ 18 + Polynomial.X ^ 17 - 17 * Polynomial.X ^ 16 - 16 * Polynomial.X ^ 15 + 120 * Polynomial.X ^ 14 + 105 * Polynomial.X ^ 13 - 455 * Polynomial.X ^ 12 - 364 * Polynomial.X ^ 11 + 1001 * Polynomial.X ^ 10 + 715 * Polynomial.X ^ 9 - 1287 * Polynomial.X ^ 8 - 792 * Polynomial.X ^ 7 + 924 * Polynomial.X ^ 6 + 462 * Polynomial.X ^ 5 - 330 * Polynomial.X ^ 4 - 120 * Polynomial.X ^ 3 + 45 * Polynomial.X ^ 2 + 9 * Polynomial.X - 1 : Polynomial ℤ) (Polynomial.C A + Polynomial.C B * Polynomial.X + Polynomial.C C * Polynomial.X ^ 2 + Polynomial.C D * Polynomial.X ^ 3 + Polynomial.C E * Polynomial.X ^ 4 + Polynomial.C F * Polynomial.X ^ 5 + Polynomial.C G * Polynomial.X ^ 6 + Polynomial.C H * Polynomial.X ^ 7 + Polynomial.C I * Polynomial.X ^ 8 + Polynomial.C J * Polynomial.X ^ 9 + Polynomial.C K * Polynomial.X ^ 10 + Polynomial.C L * Polynomial.X ^ 11 + Polynomial.C M * Polynomial.X ^ 12 + Polynomial.C N * Polynomial.X ^ 13 + Polynomial.C O * Polynomial.X ^ 14 + Polynomial.C P * Polynomial.X ^ 15 + Polynomial.C Q * Polynomial.X ^ 16 + Polynomial.C R * Polynomial.X ^ 17) 18 17 : ℤ) : ZMod 37) = ((A + B * 2 + C * 2 ^ 2 + D * 2 ^ 3 + E * 2 ^ 4 + F * 2 ^ 5 + G * 2 ^ 6 + H * 2 ^ 7 + I * 2 ^ 8 + J * 2 ^ 9 + K * 2 ^ 10 + L * 2 ^ 11 + M * 2 ^ 12 + N * 2 ^ 13 + O * 2 ^ 14 + P * 2 ^ 15 + Q * 2 ^ 16 + R * 2 ^ 17 : ℤ) : ZMod 37) ^ 18 := by
+  intro A B C D E F G H I J K L M N O P Q R
+  have h1 := Polynomial.resultant_map_map (Polynomial.X ^ 18 + Polynomial.X ^ 17 - 17 * Polynomial.X ^ 16 - 16 * Polynomial.X ^ 15 + 120 * Polynomial.X ^ 14 + 105 * Polynomial.X ^ 13 - 455 * Polynomial.X ^ 12 - 364 * Polynomial.X ^ 11 + 1001 * Polynomial.X ^ 10 + 715 * Polynomial.X ^ 9 - 1287 * Polynomial.X ^ 8 - 792 * Polynomial.X ^ 7 + 924 * Polynomial.X ^ 6 + 462 * Polynomial.X ^ 5 - 330 * Polynomial.X ^ 4 - 120 * Polynomial.X ^ 3 + 45 * Polynomial.X ^ 2 + 9 * Polynomial.X - 1 : Polynomial ℤ) (Polynomial.C A + Polynomial.C B * Polynomial.X + Polynomial.C C * Polynomial.X ^ 2 + Polynomial.C D * Polynomial.X ^ 3 + Polynomial.C E * Polynomial.X ^ 4 + Polynomial.C F * Polynomial.X ^ 5 + Polynomial.C G * Polynomial.X ^ 6 + Polynomial.C H * Polynomial.X ^ 7 + Polynomial.C I * Polynomial.X ^ 8 + Polynomial.C J * Polynomial.X ^ 9 + Polynomial.C K * Polynomial.X ^ 10 + Polynomial.C L * Polynomial.X ^ 11 + Polynomial.C M * Polynomial.X ^ 12 + Polynomial.C N * Polynomial.X ^ 13 + Polynomial.C O * Polynomial.X ^ 14 + Polynomial.C P * Polynomial.X ^ 15 + Polynomial.C Q * Polynomial.X ^ 16 + Polynomial.C R * Polynomial.X ^ 17) 18 17 (Int.castRingHom (ZMod 37))
+  rw [MPhi37, Polynomial.resultant_X_sub_C_pow_left _ _ _ _ (le_trans Polynomial.natDegree_map_le (DPhi37 A B C D E F G H I J K L M N O P Q R))] at h1
+  change Int.castRingHom (ZMod 37) (Polynomial.resultant (Polynomial.X ^ 18 + Polynomial.X ^ 17 - 17 * Polynomial.X ^ 16 - 16 * Polynomial.X ^ 15 + 120 * Polynomial.X ^ 14 + 105 * Polynomial.X ^ 13 - 455 * Polynomial.X ^ 12 - 364 * Polynomial.X ^ 11 + 1001 * Polynomial.X ^ 10 + 715 * Polynomial.X ^ 9 - 1287 * Polynomial.X ^ 8 - 792 * Polynomial.X ^ 7 + 924 * Polynomial.X ^ 6 + 462 * Polynomial.X ^ 5 - 330 * Polynomial.X ^ 4 - 120 * Polynomial.X ^ 3 + 45 * Polynomial.X ^ 2 + 9 * Polynomial.X - 1 : Polynomial ℤ) (Polynomial.C A + Polynomial.C B * Polynomial.X + Polynomial.C C * Polynomial.X ^ 2 + Polynomial.C D * Polynomial.X ^ 3 + Polynomial.C E * Polynomial.X ^ 4 + Polynomial.C F * Polynomial.X ^ 5 + Polynomial.C G * Polynomial.X ^ 6 + Polynomial.C H * Polynomial.X ^ 7 + Polynomial.C I * Polynomial.X ^ 8 + Polynomial.C J * Polynomial.X ^ 9 + Polynomial.C K * Polynomial.X ^ 10 + Polynomial.C L * Polynomial.X ^ 11 + Polynomial.C M * Polynomial.X ^ 12 + Polynomial.C N * Polynomial.X ^ 13 + Polynomial.C O * Polynomial.X ^ 14 + Polynomial.C P * Polynomial.X ^ 15 + Polynomial.C Q * Polynomial.X ^ 16 + Polynomial.C R * Polynomial.X ^ 17) 18 17) = ((A + B * 2 + C * 2 ^ 2 + D * 2 ^ 3 + E * 2 ^ 4 + F * 2 ^ 5 + G * 2 ^ 6 + H * 2 ^ 7 + I * 2 ^ 8 + J * 2 ^ 9 + K * 2 ^ 10 + L * 2 ^ 11 + M * 2 ^ 12 + N * 2 ^ 13 + O * 2 ^ 14 + P * 2 ^ 15 + Q * 2 ^ 16 + R * 2 ^ 17 : ℤ) : ZMod 37) ^ 18
+  rw [← h1]
+  congr 1
+  simp [Polynomial.eval_map, Polynomial.eval₂_add, Polynomial.eval₂_mul, Polynomial.eval₂_pow, Polynomial.eval₂_C, Polynomial.eval₂_X]
+  push_cast
+  ring
+
+theorem Conjectures.ArxivProblems.CayleyFourSalemPhiThirtySevenTraceNormSieve : (∀ A B C D E F G H I J K L M N O P Q R S W : ℤ, (S = 1 ∨ S = (-1)) → W = Polynomial.resultant (Polynomial.X ^ 18 + Polynomial.X ^ 17 - 17 * Polynomial.X ^ 16 - 16 * Polynomial.X ^ 15 + 120 * Polynomial.X ^ 14 + 105 * Polynomial.X ^ 13 - 455 * Polynomial.X ^ 12 - 364 * Polynomial.X ^ 11 + 1001 * Polynomial.X ^ 10 + 715 * Polynomial.X ^ 9 - 1287 * Polynomial.X ^ 8 - 792 * Polynomial.X ^ 7 + 924 * Polynomial.X ^ 6 + 462 * Polynomial.X ^ 5 - 330 * Polynomial.X ^ 4 - 120 * Polynomial.X ^ 3 + 45 * Polynomial.X ^ 2 + 9 * Polynomial.X - 1) (Polynomial.C A + Polynomial.C B * Polynomial.X + Polynomial.C C * Polynomial.X ^ 2 + Polynomial.C D * Polynomial.X ^ 3 + Polynomial.C E * Polynomial.X ^ 4 + Polynomial.C F * Polynomial.X ^ 5 + Polynomial.C G * Polynomial.X ^ 6 + Polynomial.C H * Polynomial.X ^ 7 + Polynomial.C I * Polynomial.X ^ 8 + Polynomial.C J * Polynomial.X ^ 9 + Polynomial.C K * Polynomial.X ^ 10 + Polynomial.C L * Polynomial.X ^ 11 + Polynomial.C M * Polynomial.X ^ 12 + Polynomial.C N * Polynomial.X ^ 13 + Polynomial.C O * Polynomial.X ^ 14 + Polynomial.C P * Polynomial.X ^ 15 + Polynomial.C Q * Polynomial.X ^ 16 + Polynomial.C R * Polynomial.X ^ 17) 18 17 → (W = 1 ∨ W = (-1) ∨ W = 2 ∨ W = (-2) ∨ W = 5 ∨ W = (-5)) → (∃ T : ℤ, A + B * 2 + C * 2 ^ 2 + D * 2 ^ 3 + E * 2 ^ 4 + F * 2 ^ 5 + G * 2 ^ 6 + H * 2 ^ 7 + I * 2 ^ 8 + J * 2 ^ 9 + K * 2 ^ 10 + L * 2 ^ 11 + M * 2 ^ 12 + N * 2 ^ 13 + O * 2 ^ 14 + P * 2 ^ 15 + Q * 2 ^ 16 + R * 2 ^ 17 = S + 37 * T) → W = 1) := by
+  intro A B C D E F G H I J K L M N O P Q R S W hs hw hv hq
+  obtain ⟨T,hT⟩ := hq
+  have eq : (W : ZMod 37) = 1 := by
+    rw [hw, RPhi37 A B C D E F G H I J K L M N O P Q R, hT]
+    push_cast
+    rw [show (37 : ZMod 37) = 0 by decide]
+    simp
+    rcases hs with rfl | rfl <;> decide
+  have hd := Int.modEq_iff_dvd.mp ((ZMod.intCast_eq_intCast_iff W 1 37).mp (by simpa using eq))
+  obtain ⟨k,hk⟩ := hd
+  omega
