@@ -1,0 +1,1744 @@
+import Conjectures.ArxivProblems.FourHomogeneous.Part31
+import Conjectures.ArxivProblems.FourHomogeneous.Part33
+import Conjectures.ArxivProblems.FourHomogeneous.Part48
+import Conjectures.ArxivProblems.FourHomogeneous.Part51
+import Conjectures.ArxivProblems.FourHomogeneous.Part53
+import Conjectures.ArxivProblems.FourHomogeneous.Part56
+import Conjectures.ArxivProblems.FourHomogeneous.Part57
+import Conjectures.ArxivProblems.FourHomogeneous.Part58
+
+/-! Cubic graph colourings. Original proofs by the Codex team. -/
+
+/- WoodCheck -/
+section
+namespace Chroma.Oct.Coarse
+open Finset
+
+def socket (q : ℕ) (h : Bool) (i : ℕ) : Prop := i = knee q h ∨ i = knee q h+1
+instance (q : ℕ) (h : Bool) (i : ℕ) : Decidable (socket q h i) := by unfold socket; infer_instance
+
+def toll (q : ℕ) (h : Bool) (i : ℕ) := if socket q h i then 1 else 0
+
+def budRows (q : ℕ) (h : Bool) : List (List ℕ) :=
+  if h then [[]] else ((List.range q).filter fun i => decide (2 ≤ i ∧ i % 2 = 1)).sublists
+
+def Tone (q : ℕ) (h : Bool) (N : List ℕ) (i : ℕ) : Prop :=
+  let T := typed (stem q h N) i
+  let c := ink q h
+  let m := (seats q h N).count i
+  T ⊆ range (ground q h N) ∧
+  T.card + toll q h i + m = 3 ∧
+  (0 < m → c i ≠ topHue) ∧ c i ∉ T.image c ∧
+  if socket q h i then c i ≠ 0 ∧
+    (insert 0 (if 0 < m then insert topHue (T.image c) else T.image c)).card = 2
+  else (if 0 < m then insert topHue (T.image c) else T.image c).card = 2
+
+instance (q : ℕ) (h : Bool) (N : List ℕ) (i : ℕ) : Decidable (Tone q h N i) := by
+  unfold Tone
+  dsimp only
+  split <;> infer_instance
+
+def TableOK (q : ℕ) (h : Bool) (N : List ℕ) : Prop :=
+  (stem q h N).length = ground q h N ∧
+  (seats q h N).length + 2 = ground q h N ∧
+  (∀ i ∈ seats q h N, i < ground q h N) ∧
+  (∀ i < ground q h N, Tone q h N i)
+
+instance (q : ℕ) (h : Bool) (N : List ℕ) : Decidable (TableOK q h N) := by
+  unfold TableOK
+  infer_instance
+
+def checkRow (q : ℕ) := ∀ h : Bool, ∀ N ∈ budRows q h, TableOK q h N
+instance (q : ℕ) : Decidable (checkRow q) := by unfold checkRow; infer_instance
+
+theorem row_check {q : ℕ} (hi : 3 ≤ q) (ho : q % 2 = 1) (hl : q ≤ 14) : checkRow q := by
+  rcases show q=3 ∨ q=5 ∨ q=7 ∨ q=9 ∨ q=11 ∨ q=13 by omega with
+    rfl|rfl|rfl|rfl|rfl|rfl <;> decide +kernel
+
+end Chroma.Oct.Coarse
+end
+
+/- OctWire -/
+section
+namespace Chroma.Oct.Coarse
+open Finset Chroma.Oct.Fiber
+variable {V : Type} [DecidableEq V]
+def face (R : Table) (y : ℕ) (f : ℕ → V) (i : ℕ) := f ((slots R y).getD i 0)
+
+def joins (G : Frame V) (R : Table) (y : ℕ) (f : ℕ → V)
+    (q : ℕ) (h : Bool) (N : List ℕ) (x : ℕ → V) :=
+  ((range (slots R y).length) ×ˢ (range (ground q h N))).filter fun p =>
+    x p.2 ∈ G.nb (face R y f p.1)
+
+noncomputable def ties (G : Frame V) (R : Table) (y : ℕ) (f : ℕ → V)
+    (q : ℕ) (h : Bool) (N : List ℕ) (x : ℕ → V) : Links :=
+  (joins G R y f q h N x).toList
+
+def bumps (G : Frame V) (R : Table) (y : ℕ) (f : ℕ → V) (T : Finset V) (i : ℕ) :=
+  G.nb (face R y f i) ∩ T
+
+def record (G : Frame V) (R : Table) (y : ℕ) (f : ℕ → V) (T : Finset V) :=
+  encode ((List.range (slots R y).length).map fun i => (bumps G R y f T i).card)
+
+noncomputable def arms (G W : Frame V) (R : Table) (y : ℕ) (f : ℕ → V)
+    (q : ℕ) (h : Bool) (N : List ℕ) (x : ℕ → V) (B : ℕ × V → Finset V) : Links :=
+  (foliage W q h N x).toList.map fun e => (record G R y f (B e),e.1)
+
+def tones (G : Frame V) (S : Finset V) (R : Table) (y : ℕ) (f : ℕ → V) (c : V → Hue) :=
+  encode ((slots R y).map (G.farSum S f c))
+
+def actual (G : Frame V) (S : Finset V) (R : Table) (y : ℕ) (f : ℕ → V)
+    (q : ℕ) (h : Bool) (N : List ℕ) (x : ℕ → V) (B : ℕ × V → Finset V) (u : ℕ) : Prop :=
+  ∃ c, Coloring (G.restrict (G.verts \ S)) q h N x B c ∧ tones G S R y f c = u
+
+end Chroma.Oct.Coarse
+end
+
+/- WoodDigits -/
+section
+namespace Chroma.Oct.Coarse
+open Finset Chroma.Oct.Fiber
+
+theorem coded (l : List ℕ) : encode l < 3^l.length := by
+  induction l with
+  | nil => decide
+  | cons a l ih =>
+    rw [encode,List.length_cons,pow_succ]
+    omega
+
+theorem digit (l : List ℕ) {i : ℕ} (hi : i < l.length) :
+    val (encode l) i = l.getD i 0 % 3 := by
+  induction l generalizing i with
+  | nil => simp at hi
+  | cons a l ih =>
+    rw [encode]
+    cases i with
+    | zero =>
+      change (a % 3+3*encode l)/1 % 3 = a % 3
+      omega
+    | succ i =>
+      have hl : i < l.length := by simpa using hi
+      change (a % 3+3*encode l)/3^(i+1) % 3 = l.getD i 0 % 3
+      rw [pow_succ',← Nat.div_div_eq_div_mul,
+        show (a % 3+3*encode l)/3 = encode l by omega]
+      exact ih hl
+
+theorem digit_map (l : List ℕ) (g : ℕ → ℕ) {i : ℕ} (hi : i < l.length) :
+    val (encode (l.map g)) i = g (l.getD i 0) % 3 := by
+  rw [digit _ (by simpa using hi)]
+  simp only [List.getD,List.getElem?_map,List.getElem?_eq_getElem hi,
+    Option.getD_some,Option.map_some]
+
+theorem digit_range (n : ℕ) (g : ℕ → ℕ) {i : ℕ} (hi : i < n) :
+    val (encode ((List.range n).map g)) i = g i % 3 := by
+  rw [digit_map _ _ (by simpa using hi)]
+  simp [List.getD,hi]
+
+theorem digit_sums {n i q : ℕ} {h : Bool} {D : Links} (hi : i < n) :
+    val (contribution q h D n) i = sums q h D i % 3 :=
+  digit_range _ _ hi
+
+theorem val_ink (q : ℕ) (h : Bool) (i : ℕ) : (ink q h i).val = column q h i := by
+  unfold ink column
+  split_ifs <;> try rfl
+  all_goals norm_num [topHue]; omega
+
+variable {V : Type} [DecidableEq V] {G : Frame V} {S : Finset V}
+    {R : Table} {f : ℕ → V} {y i : ℕ} {c : V → Hue}
+
+theorem digit_tones (hi : i < (slots R y).length) :
+    val (tones G S R y f c) i = (∑ u ∈ G.nb (face R y f i) \ S, (c u).val) % 3 :=
+  digit_map _ (G.farSum S f c) hi
+
+theorem code_bound (G : Frame V) (R : Table) (y : ℕ) (f : ℕ → V) (T : Finset V) :
+    record G R y f T < 3^(slots R y).length :=
+  by simpa [record] using coded ((List.range (slots R y).length).map fun i => (bumps G R y f T i).card)
+
+theorem tones_bound (G : Frame V) (S : Finset V) (R : Table) (y : ℕ) (f : ℕ → V) (c : V → Hue) :
+    tones G S R y f c < 3^(slots R y).length :=
+  by simpa [tones] using coded ((slots R y).map (G.farSum S f c))
+
+theorem digit_record {T : Finset V} (ht : T ⊆ G.verts \ S) (hi : i < (slots R y).length)
+    (h : (G.nb (face R y f i) \ S).card ≤ 2) :
+    val (record G R y f T) i = (bumps G R y f T i).card := by
+  unfold record
+  rw [digit_range _ _ hi]
+  have hp : bumps G R y f T i ⊆ G.nb (face R y f i) \ S := by
+    intro u hu
+    exact mem_sdiff.mpr ⟨(mem_inter.mp hu).1,(mem_sdiff.mp (ht (mem_inter.mp hu).2)).2⟩
+  exact Nat.mod_eq_of_lt ((card_le_card hp).trans_lt (lt_of_le_of_lt h (by decide)))
+
+end Chroma.Oct.Coarse
+end
+
+/- DivideDef -/
+section
+namespace Chroma.Divide
+open Finset Oct
+variable {V : Type} [DecidableEq V]
+
+structure Part (G : Frame V) (S A : Finset V) : Prop where
+  sub : A ⊆ G.verts \ S
+  nonempty : A.Nonempty
+  closed : ∀ x ∈ A, ∀ z ∈ G.nb x, z ∉ A → z ∈ S
+
+def Good (G : Frame V) (A : Finset V) : Prop := (G.restrict A).Filled
+def Bad (G : Frame V) (A : Finset V) : Prop :=
+  (G.restrict A).Linked 1 ∧ ¬ (G.restrict A).Filled
+
+structure Sides (G : Frame V) (k : ℕ) (S : Finset V) (f : ℕ → V)
+    (A B : Finset V) : Prop extends Oct.Region G k S f where
+  left : Part G S A
+  right : Part G S B
+  apart : Disjoint A B
+  cover : A ∪ B = G.verts \ S
+  sizeA : 4 ≤ G.cross A
+  sizeB : 4 ≤ G.cross B
+  badA : Bad G A
+  status : Good G B ∨ Bad G B
+
+def pins (R : Table) := Oct.slots R R.length
+
+def take (G : Frame V) (f : ℕ → V) (A : Finset V) (i : ℕ) := (G.nb (f i) ∩ A).card
+def code (G : Frame V) (R : Table) (f : ℕ → V) (A : Finset V) :=
+  Oct.encode ((pins R).map (take G f A))
+def slice (G : Frame V) (R : Table) (f : ℕ → V) (A : Finset V) (r : ℕ) :=
+  Oct.encode ((Oct.slots R r).map (take G f A))
+
+def parent (m : ℕ) (x : Hue) := if m < 2 then (x = 1 ∨ x = 2) else x = 0
+def paint (a : V) (t : Hue) (x : V) := if x = a then t else topHue
+
+def Hues (m : ℕ) (s : Finset Hue) : Prop :=
+  match m with
+  | 0 => s = {topHue}
+  | 1 => s = {0}
+  | 2 => s = {topHue} ∨ s = {1,2}
+  | 3 => s = {1,topHue} ∨ s = {2}
+  | _ => False
+
+structure Choice (G : Frame V) (S : Finset V) (f : ℕ → V) (r m : ℕ) (c : V → Hue) : Prop where
+  hues : Hues m (G.farHues S f c r)
+  piece : ∀ t, parent m t → G.OnPiece (G.verts \ S) c (paint (f r) t)
+
+def Fail (G : Frame V) (S : Finset V) (R : Table) (f : ℕ → V) (r m : ℕ) (z : ℕ) : Prop :=
+  ∃ c, Choice G S f r m c ∧ Oct.Coarse.tones G S R r f c = z
+
+end Chroma.Divide
+end
+
+/- DividePathDef -/
+section
+namespace Chroma.Divide
+
+/-- Adjoin two displayed graphs with the specified edges, using the original
+vertex numbers in each table for the two coordinates of a link. -/
+def joinRows (R W : Table) (D : List (ℕ × ℕ)) : Table :=
+  (R.mapIdx fun i r =>
+    r ++ ((D.filter (fun p => p.1 == i)).map fun p => R.length + p.2)) ++
+  (W.mapIdx fun i r =>
+    r.map (R.length + ·) ++ ((D.filter (fun p => p.2 == i)).map Prod.fst))
+
+/-- One byte at each ordered pair of pin indices. A set bit records an
+obstruction to extending the chart by a path of that length. -/
+def pathBits : ℕ → ℕ
+  | 0 => 39824803472266036771399421250016267747154699515435091106229903477539112060918804669799424
+  | 1 => 887257692013709216722465741996576696529644311273900017862440425726692903169614018881838259957829129804174754244707412111250204396544
+  | 2 => 887254315339861141394992371901546573132839325736778449641083152132924004060848604046442480702564014295376032906691680991257104487424
+  | 3 => 887254302170386763151758418587488068743888803583652785612319898035297702731213838957945363890207292413942442463246934926696980943872
+  | 4 => 188066886513398746523847686772495862048544231974759475521106567481812974224146625788257769948627169951384603648
+  | 5 => 187884124460096526217447740604810609725468359746705718189824499656657637458878422130738263503595384674330090496
+  | 6 => 887257689390102992931821579920258675895981489157132570891706569313511562644344452089017047914498324578602738190807383831692333288448
+  | 7 => 887600899051585737994879412164575481224338666112588761826377929430086441531284861546767631982651337409126960300465957101404074806272
+  | 8 => 887254315360518825203638069605743964134325781696801837189667517581632185347148353061894902801533049696270957002363744807709369961472
+  | 9 => 887254992271461834467560225073616829403669075739521673257803359794169286287804996946039916191379980958803194262792117763850508180480
+  | 10 => 887254984338951599601976074444958428442066788942267797996391354262061975314406756578388812848824009775895962121520385255345180384256
+  | 11 => 887254304783624112599784414121339617691411717617014939834563001729112080915360865901786813371986804798139750770898166796670318943232
+  | 12 => 187883696113297630110102194494283114115041058833767339413775868054860818799496958115892837395962380104433929216
+  | 13 => 187884125024407213211464809382949944637666212492567751957446812429033999024748866681823030481280800650393558016
+  | 14 => 887257686745919465425172219098501585643500087641300435780335655002140341405716412672648285115924813855212365112158598503713657850880
+  | 15 => 887254315339780603694326758393952407688274254859933400527224645253652805808505872631829029598928975176232044198555808440465941072896
+  | 16 => 887255655982023531827796633858151487385897288673968489956969007877388133612042493720742354176541958838895446029222684099468805803008
+  | 17 => 887255661249732745424424726440161129686033790086372919434903043935205888706929680875066569797911132347740682545546870313325541721088
+  | 18 => 887600885882070854489275711253089243167611333370759708348575171560965741734256518969742224872370837463261270161866193952350906096640
+  | 19 => 188140710179892395688711976557154222295091435530523007567692054292443735826234482422866360202636435225931680768
+  | 20 => 887428284127344070182639065770717885165079776979459275741837188700843000207386720204372277173289381088245860200529586329583426997248
+  | 21 => 887254310103058073418691998445345359355658088914132952225345773684136801975705342642597480276599221887886803954082895174229790301184
+  | 22 => 887259040578174200687610240117528124796169748487032449632027077575287486442380553371032209054266377767873723498629208131736374084608
+  | 23 => 887257694658013787192150389963611541477859851321401008924716953685470231002381390434180012228086936253362875222289443499930954763264
+  | 24 => 887430986524104294672591259115590431834471357151426183101865617235690174568342527792336133208546910450907810247247522843831677750272
+  | 25 => 887774177737994225898823734281481095768961010903240834234504497863643901361052303961457489987131547700273030636495434103326807690240
+  | 26 => 188140423492565396929773056287244585145834188053080252596320388831174491926770486049450232391224789443068822528
+  | 27 => 887254315360478477549292814733453124839213594979439349051307630243704972789320870864853826994974344401392967462067101137249015438336
+  | 28 => 887257686756208117283174745796541475202337002680282901586382260919490699764445994956231276738039435105142839022391211449867121204224
+  | 29 => 887602919238626360994410109436045537989496671314040057285275392639138470156264825539773188041350547255170804118002219389492157746176
+  | 30 => 887255656012970182710494356026508669401258410390977591678982025084637874459880174334267954903339624046774733015248034457246520056832
+  | 31 => 887254302191085267438823581117170657092258908221033909868358836494469740754987938864468382196663443214565773210304991176583766875136
+  | 32 => 887254320649007080787996571124141346938419000637326615249611851763945171161514104503438484311767867323849617579829979030636492233728
+  | 33 => 887254979091738994412644031021582171625269553279074658707335561052349809424455213047767087913474474183570529319992996987206721342464
+  | 34 => 887602242317273972125687411205741511417984880252215383006744889694941349173848401387700259350810785360764684624002355310427553668096
+  | 35 => 888120761398154205029613430682186553517583749763714118463968783941291714043233667677856006906606281385056818683683342932248223292416
+  | 36 => 187883409425962087403019520708318319010056413090437724199106290616007153286977419779761164969356133613664209920
+  | 37 => 888121438340043707568020896206274031642502854827466458581931637871259956069205236019692322603439009968717650553182261680574259006464
+  | 38 => 887257686745960128295566934896468790151052893885310780971776198660651574128271661133806588654750453201195560591502733898111588240384
+  | 39 => 888120779917969635360043810790313706236887961595775064728380665965814438359729503911126946723198496460240493940461074761390110804992
+  | 40 => 975989886150328491753304938468603891872553387194973175433151960252024245841269334018219132225635253703540730821891236347425724304384
+  | 41 => 887257686745919307817147469786533806208967044035638267415124967839380096319501663594947645702983656932233303539478348747960226159616
+  | 42 => 887257686725342161709167165845212121223680056096620470329874695313141583974899217465792562285631855646331463574978486291057542431744
+  | 43 => 887255661270471282149804178121004011870752150797140676870707840386706441069139358229368190225205716193757260031597545778695352617984
+  | 44 => 887430981225327387230230047135380625784126957507940905537031389057277350499870157405361129525503832547080671436663680884593633532928
+  | 45 => 887254307458793850603371282028257938255721457602883419484686697391115328904158951498510885275550504402454422025208535352924246383616
+  | 46 => 887254307458794008211377279982202454311689483491273526936650336391409346549506440883938839317118010272664067155692144232057891720192
+  | 47 => 206855227179938281952098504535037156807893011839799513754154038573170925826294164020879986462525809917942303744
+  | 48 => 887254315339901331441331299132233719966049706815529920090859216141435013236195783111024674622685430742808584746862945379470466091008
+  | 49 => 887257686745919465425172219098501585643500087641300435780335655002140341455933226555741731226611129240873696440977442059426068171776
+  | 50 => 887254307407310401267019539977053063689518770320635970695150519181043678924534113562013437990903276759367501537717136077448006077440
+  | 51 => 887427596670412493935191119583095408947351691016941955181746218991507490390304351116542443925331778969491793509098969700748329749504
+  | 52 => 887254315339820793740647080476068167062591811445945729604604332689283237980863272987712585641922930300995366166220394878524133739520
+  | 53 => 887430981225327860054304403869131198764452590313401082971899097269951275128991363095504662191542730912856725303956161246592013437952
+  | 54 => 887254315339860983786967402844858155563164039954945576312241624018715596241811749662363493576205984861271612172639082059868393966592
+  | 55 => 887257692013668711460095958272634973810224985434667023985328247707773274669589771432540512931191314993059621997686614948290123009024
+  | 56 => 975979732341058041179937390530822116696836074473747011019599254692341136782777297614748932843050360240208157111150069577560519613440
+  | 57 => 206781979123511590774108516055889766386443588956153161485416370894349420311634237785556540572259681909247581184
+  | 58 => 187883840583412340649110194135502472437068455470416617154601038487346757618130898055854930042869621417892908032
+  | 59 => 887259043243176960228310442903540152746957059715245033852856665450941031059406165745848859536154229500392301404777810378283271588864
+  | 60 => 887427601938202087624459857331044933561192401703595175686685752419825794359326037632991466145633865492130789852382766678511443514368
+  | 61 => 976500284829856975002606993202785945749783805425579652293700070226503928896185399139108992270849339087517499377801670162667927768064
+  | 62 => 888122792172379138139148950067744816864966649681664176649123478505422408083429287766832625246492825277152116977382275850466858109952
+  | 63 => 887259040598953085067315937007385433994790651635544668880190824444399014230346196696505168286561016870159515386026938984918483209216
+  | 64 => 4609752710716678313593810555818050860299411492096603867140232603114148570811655368134791825579643011379241348706129356104247633944110141397569506781170688
+  | 65 => 887254302170346573105438095501975439508658523758753881341512607815803953747955029880024011151927135510389558154771199831874588122112
+  | 66 => 1217784115694219288954715591288971326912528784664975690763470010108622014570843528985620281478725560160123822569507036526698826752
+  | 67 => 4608949984293301633804204899021081126189505914281861317073193583715020255714310516367378399430043512060581030562564606191957390019979206719791255905897472
+  | 68 => 4194041318865663079413829572322224024960968080856072069900657461167131856565115138664463634720695640047279307790763971616997799655537583973516630278540288
+  | 69 => 4189962392261653609632199962001423332679149430786018454557996715385166721826342187478424590023022719060751788157737828109575149809773239511306772926958592
+  | 70 => 4190758388194389196803265702300310922706041340588499922921139356256082301453268847694643783648267945565342912383706790015557343857298903212784385560153088
+  | 71 => 4189939978254346991971460176659077515988850735492454617432027924195920508705861160664904942802276576226065346996236439596160366315729819940037687494052864
+  | 72 => 4189943262236648349204285667208485411278252604388209233117405035111053152074843678873978192743479828205849499884435999801187133982068114643523237921430528
+  | 73 => 4189940040688555852649136948225762982126745556205625171275354950553811942265627846178384376345372151585765951593483170256285589625720596549528315044305920
+  | 74 => 4190758326100669666398029106294050634892435724389105136346809923478476507612415619516552153663180435977137078443268037441835832290526520524454735632931840
+  | 75 => 887774177686348913120848364941095710562052242708766595463223087548037256671008555961913164685118829513339763718605960458525686367232
+  | 76 => 4194034925573409356267782671776244641358415124238438864416620890346864207804517489459066354631876252703272357820486640664023508425963666926207694937529344
+  | 77 => 4189955974093156656751421402996418968145443715227597511754803504364674155489816746305430278628898570944267344263308545529040176723327532443391961053010944
+  | 78 => 4189940040591002699017469548403267783842257597952190740078727813995767217426833847786368484920980721109259067791512522842632352187455930638938927408618496
+  | _ => 0
+
+def pathMask (k i j : ℕ) : ℕ := (pathBits k >>> (64*i + 8*j)) % (2^8)
+
+def SplitPath (k i j h : ℕ) : Bool := !(pathMask k i j).testBit h
+
+end Chroma.Divide
+end
+
+/- DivideCount -/
+section
+/-! Count each edge of an exterior part at its unique receiving pin. -/
+namespace Chroma.Divide
+open Finset Oct
+
+variable {R : Table} {k r i : ℕ}
+
+theorem pins_nodup (R : Table) : (pins R).Nodup := List.nodup_range.filter _
+
+theorem pin_lt (hr : r ∈ pins R) : r < R.length :=
+  List.mem_range.mp (List.mem_filter.mp hr).1
+
+private theorem row_checks : (List.range 79).all (fun k =>
+    let R := (sheet k).rows
+    (R.all fun l => decide (0 < l.length ∧ l.Nodup)) &&
+      ((List.range 4).all fun i => decide (2 ≤ (R[i]?.getD []).length))) = true := by
+  decide +kernel
+
+theorem row_degree (hk : k < 79) (hr : r < (sheet k).rows.length) :
+    0 < (typed (sheet k).rows r).card ∧
+    (typed (sheet k).rows r).card = ((sheet k).rows[r]?.getD []).length := by
+  have hw := List.all_eq_true.mp row_checks _ (List.mem_range.mpr hk)
+  simp only [Bool.and_eq_true] at hw
+  have ha := hw.1
+  obtain ⟨hp,hn⟩ := of_decide_eq_true (List.all_eq_true.mp ha _ (List.getElem_mem hr))
+  rw [typed,List.getElem?_eq_getElem hr,Option.getD_some,List.toFinset_card_of_nodup hn]
+  exact ⟨hp,rfl⟩
+
+theorem core_four (hk : k < 79) (hr : r < 4) :
+    r < (sheet k).rows.length ∧ 2 ≤ (typed (sheet k).rows r).card := by
+  have hw := List.all_eq_true.mp row_checks _ (List.mem_range.mpr hk)
+  simp only [Bool.and_eq_true] at hw
+  have ha := hw.2
+  have hd : 2 ≤ ((sheet k).rows[r]?.getD []).length :=
+    of_decide_eq_true (List.all_eq_true.mp ha _ (List.mem_range.mpr hr))
+  have hl : r < (sheet k).rows.length := by
+    by_contra! he
+    rw [List.getElem?_eq_none he] at hd
+    contradiction
+  exact ⟨hl,(row_degree hk hl).2.symm ▸ hd⟩
+
+theorem mem_pins (hk : k < 79) :
+    r ∈ pins (sheet k).rows ↔
+      r < (sheet k).rows.length ∧ (typed (sheet k).rows r).card < 3 := by
+  rw [pins,slots,List.mem_filter,List.mem_range,decide_eq_true_eq]
+  exact ⟨fun h => ⟨h.1,by rw [(row_degree hk h.1).2]; exact h.2.2⟩,
+    fun h => ⟨h.1,h.1.ne,by rw [← (row_degree hk h.1).2]; exact h.2⟩⟩
+
+variable {V : Type} [DecidableEq V] {G : Frame V} {S A B : Finset V} {f : ℕ → V}
+
+theorem Part.take_subset (a : Part G S A) (x : V) :
+    G.nb x ∩ A ⊆ G.nb x \ S :=
+  fun _ h => mem_sdiff.mpr ⟨(mem_inter.mp h).1,(mem_sdiff.mp (a.sub (mem_inter.mp h).2)).2⟩
+
+theorem Part.take_add_degree (a : Part G S A) (p : Region G k S f)
+    (hr : r < (sheet k).rows.length) :
+    take G f A r + (typed (sheet k).rows r).card ≤ 3 :=
+  (Nat.add_le_add_right (card_le_card (a.take_subset _)) _).trans_eq
+    (p.chart.far_count p.stage.cubic (chartWF p.index) hr)
+
+theorem Part.take_le (a : Part G S A) (p : Region G k S f) (hk : k < 79)
+    (hr : r ∈ pins (sheet k).rows) : take G f A r ≤ 2 := by
+  have := a.take_add_degree p (pin_lt hr)
+  have := (row_degree hk (pin_lt hr)).1
+  omega
+
+theorem Part.digit_code (a : Part G S A) (p : Region G k S f) (hk : k < 79)
+    (hi : i < (pins (sheet k).rows).length) :
+    Fiber.val (code G (sheet k).rows f A) i =
+      take G f A ((pins (sheet k).rows).getD i 0) := by
+  rw [code,Coarse.digit_map _ _ hi,List.getD_eq_getElem _ _ hi]
+  exact Nat.mod_eq_of_lt (Nat.lt_succ_of_le (a.take_le p hk (List.getElem_mem hi)))
+
+theorem Part.pin_exit (a : Part G S A) (p : Region G k S f) (hk : k < 79)
+    {x z : V} (hx : x ∈ A) (hz : z ∈ G.nb x) (he : z ∉ A) :
+    ∃ r ∈ pins (sheet k).rows, f r = z := by
+  obtain ⟨r,hr,eq,hd⟩ := p.chart.exit_index (chartWF p.index) (a.closed x hx z hz he)
+    (G.symm hz) (mem_sdiff.mp (a.sub hx)).2
+  have := p.chart.far_count p.stage.cubic (chartWF p.index) hr
+  exact ⟨r,(mem_pins hk).mpr ⟨hr,by omega⟩,eq⟩
+
+theorem Part.sum_code (a : Part G S A) (p : Region G k S f) (hk : k < 79) :
+    ((pins (sheet k).rows).map (take G f A)).sum = G.cross A := by
+  let D := (pins (sheet k).rows).toFinset
+  have sub : D ⊆ range (sheet k).rows.length :=
+    fun _ h => mem_range.mpr (pin_lt (List.mem_toFinset.mp h))
+  have recv : D.image f ⊆ G.verts \ A := by
+    intro z hz
+    obtain ⟨r,hr,rfl⟩ := mem_image.mp hz
+    have hs := p.chart.on_shore (mem_range.mp (sub hr))
+    exact mem_sdiff.mpr ⟨p.sub hs,fun h => (mem_sdiff.mp (a.sub h)).2 hs⟩
+  have h := G.cross_at_receivers (a.sub.trans sdiff_subset) recv (by
+    intro x z hx hz he
+    obtain ⟨r,hr,eq⟩ := a.pin_exit p hk hx hz he
+    exact mem_image.mpr ⟨r,List.mem_toFinset.mpr hr,eq⟩)
+  rw [sum_image (p.chart.inj.mono sub)] at h
+  rw [← List.sum_toFinset _ (pins_nodup _)]
+  exact h.symm
+
+theorem Sides.width_code (d : Sides G k S f A B) (hk : k < 79)
+    (r : ℕ) (hr : r ∈ pins (sheet k).rows) :
+    take G f A r + take G f B r = 3 - (typed (sheet k).rows r).card := by
+  have hd : Disjoint (G.nb (f r) ∩ A) (G.nb (f r) ∩ B) :=
+    d.apart.mono inter_subset_right inter_subset_right
+  have eq : (G.nb (f r) ∩ A) ∪ (G.nb (f r) ∩ B) = G.nb (f r) \ S := by
+    rw [← inter_union_distrib_left,d.cover]
+    ext x
+    simp only [mem_inter,mem_sdiff]
+    exact ⟨fun h => ⟨h.1,h.2.2⟩,fun h => ⟨h.1,G.sub h.1,h.2⟩⟩
+  have := d.chart.far_count d.stage.cubic (chartWF d.index) ((mem_pins hk).mp hr).1
+  rw [take,take,← card_union_of_disjoint hd,eq]
+  omega
+
+end Chroma.Divide
+end
+
+/- DividePathJoin -/
+section
+namespace Chroma.Divide
+open Finset Oct Oct.Growth
+
+variable {V : Type} [DecidableEq V] {G : Frame V} {R W : Table}
+    {D : List (ℕ × ℕ)} {f v : ℕ → V} {S : Finset V} {k i j n : ℕ} {u w : V}
+
+/-- The hub gluing argument, now for two arbitrary copies. -/
+theorem copy_joinRows (hw : WellFormed R) (cf : G.Copy R f) (cv : G.Copy W v)
+    (ne : ∀ i < R.length, ∀ j < W.length, f i ≠ v j)
+    (edges : ∀ l ∈ D, l.1 < R.length ∧ v l.2 ∈ G.nb (f l.1)) :
+    G.Copy (joinRows R W D) (extend R.length f v) := by
+  have len : (joinRows R W D).length = R.length + W.length := by
+    simp only [joinRows,List.length_append,List.length_mapIdx]
+  constructor
+  · intro x hx
+    obtain ⟨i,hi,rfl⟩ := mem_image.mp hx
+    rw [mem_range,len] at hi
+    by_cases e : i < R.length
+    · rw [old e]
+      exact cf.verts (mem_image_of_mem _ (mem_range.mpr e))
+    rw [extend,ite_eq_right e]
+    exact cv.verts (mem_image_of_mem _ (mem_range.mpr (by omega)))
+  · intro i hi j hj he
+    replace hi := mem_range.mp hi
+    replace hj := mem_range.mp hj
+    rw [len] at hi hj
+    unfold extend at he
+    split_ifs at he with e e' e'
+    · exact cf.inj (mem_range.mpr e) (mem_range.mpr e') he
+    · exact (ne i e _ (by omega) he).elim
+    · exact (ne j e' _ (by omega) he.symm).elim
+    have := cv.inj (mem_range.mpr (by omega)) (mem_range.mpr (by omega)) he
+    omega
+  intro i hi x hx
+  obtain ⟨j,hj,rfl⟩ := mem_image.mp hx
+  rw [len] at hi
+  rw [typed,List.mem_toFinset] at hj
+  dsimp only [joinRows] at hj
+  by_cases e : i < R.length
+  · rw [old e]
+    rw [List.getElem?_append_left (by simpa only [List.length_mapIdx] using e),
+        List.getElem?_mapIdx,List.getElem?_eq_getElem e,Option.map_some,Option.getD_some] at hj
+    rcases List.mem_append.mp hj with hj|hj
+    · have m : j ∈ typed R i := by rwa [typed,List.getElem?_eq_getElem e,Option.getD_some,
+          List.mem_toFinset]
+      rw [old (mem_range.mp (hw i e m))]
+      exact cf.nb i e (mem_image_of_mem _ m)
+    obtain ⟨l,hl,rfl⟩ := List.mem_map.mp hj
+    obtain ⟨hl,eq⟩ := List.mem_filter.mp hl
+    rw [new,← beq_iff_eq.mp eq]
+    exact (edges l hl).2
+  have ei : i - R.length < W.length := by omega
+  rw [show extend R.length f v i = v (i-R.length) from ite_eq_right e]
+  rw [List.getElem?_append_right (by rw [List.length_mapIdx]; omega),
+      List.length_mapIdx,List.getElem?_mapIdx,List.getElem?_eq_getElem ei,
+      Option.map_some,Option.getD_some] at hj
+  rcases List.mem_append.mp hj with hj|hj
+  · obtain ⟨l,hl,rfl⟩ := List.mem_map.mp hj
+    have m : l ∈ typed W (i - R.length) := by
+      rwa [typed,List.getElem?_eq_getElem ei,Option.getD_some,List.mem_toFinset]
+    rw [new]
+    exact cv.nb _ ei (mem_image_of_mem _ m)
+  obtain ⟨l,hl,rfl⟩ := List.mem_map.mp hj
+  obtain ⟨hl,eq⟩ := List.mem_filter.mp hl
+  rw [old (edges l hl).1,← beq_iff_eq.mp eq]
+  exact G.symm (edges l hl).2
+
+namespace Route
+
+def line (n : ℕ) : Table :=
+  (List.range (n+1)).map fun x =>
+    (if x = 0 then [] else [x-1]) ++ (if x < n then [x+1] else [])
+
+def rows (R : Table) (i j n : ℕ) : Table :=
+  joinRows R (line n) [((pins R).getD i 0,0),((pins R).getD j 0,n)]
+
+theorem line_length (n : ℕ) : (line n).length = n+1 := by simp [line]
+
+private theorem line_copy
+    (sub : ∀ a ≤ n, v a ∈ G.verts \ S)
+    (inj : ∀ a ≤ n, ∀ b ≤ n, v a = v b → a = b)
+    (edge : ∀ a < n, v (a+1) ∈ G.nb (v a)) : G.Copy (line n) v := by
+  constructor
+  · intro x hx
+    obtain ⟨a,ha,rfl⟩ := mem_image.mp hx
+    rw [mem_range,line_length] at ha
+    exact (mem_sdiff.mp (sub _ (Nat.lt_succ_iff.mp ha))).1
+  · intro a ha b hb
+    rw [mem_coe,mem_range,line_length] at ha hb
+    exact inj _ (Nat.lt_succ_iff.mp ha) _ (Nat.lt_succ_iff.mp hb)
+  intro a ha x hx
+  obtain ⟨b,hb,rfl⟩ := mem_image.mp hx
+  rw [line_length] at ha
+  rw [typed,line,List.getElem?_map,List.getElem?_eq_getElem
+      (show a < (List.range (n+1)).length by simpa using ha),
+      List.getElem_range,Option.map_some,Option.getD_some,List.mem_toFinset] at hb
+  rcases List.mem_append.mp hb with h|h
+  · split at h
+    · contradiction
+    rename_i ne
+    rw [List.mem_singleton.mp h]
+    have e := G.symm (edge (a-1) (by omega))
+    rwa [Nat.sub_add_cancel (by omega : 1 ≤ a)] at e
+  split at h
+  · rename_i lt
+    rw [List.mem_singleton.mp h]
+    exact edge a lt
+  contradiction
+
+theorem pin_index (hi : i < (pins R).length) : (pins R).getD i 0 ∈ pins R := by
+  rw [List.getD_eq_getElem _ _ hi]
+  exact List.getElem_mem hi
+
+theorem realize (p : Region G k S f)
+    (hi : i < (pins (sheet k).rows).length) (hj : j < (pins (sheet k).rows).length)
+    (e : f ((pins (sheet k).rows).getD i 0) ∈ G.nb u)
+    (e' : f ((pins (sheet k).rows).getD j 0) ∈ G.nb w)
+    (t : G.TrailIn (G.verts \ S) u w n) :
+    ∃ x, G.Copy (rows (sheet k).rows i j n) x := by
+  obtain ⟨v,rfl,rfl,sub,inj,edge⟩ := t
+  refine ⟨_,copy_joinRows (chartWF p.index) p.chart.copy.lift_restrict
+    (line_copy sub inj edge) ?_ ?_⟩
+  · intro a ha b hb eq
+    rw [line_length] at hb
+    exact (mem_sdiff.mp (sub _ (Nat.lt_succ_iff.mp hb))).2 (eq ▸ p.chart.on_shore ha)
+  intro l hl
+  simp only [List.mem_cons,List.not_mem_nil,or_false] at hl
+  rcases hl with rfl|rfl
+  · exact ⟨pin_lt (pin_index hi),G.symm e⟩
+  exact ⟨pin_lt (pin_index hj),G.symm e'⟩
+
+end Route
+end Chroma.Divide
+end
+
+/- DividePathBook -/
+section
+namespace Chroma.Divide.Route
+open Oct
+
+/-- The two pin numbers and the total length take three bits each.
+The remaining bits give a GeoRow witness without any edge records. -/
+def start (z : ℕ) := (z >>> 6) % 8
+def finish (z : ℕ) := (z >>> 3) % 8
+def extent (z : ℕ) := z % 8
+
+def keys (z : ℕ) : List ℕ :=
+  [64 * start z + 8 * finish z + extent z,64 * finish z + 8 * start z + extent z]
+
+def valid (k z : ℕ) : Bool :=
+  reject (rows (sheet k).rows (start z) (finish z) (extent z - 2)) k
+    (Coarse.GeoRow.witness ((z >>> 9) <<< 4))
+
+def paths : ℕ → List ℕ
+  | 0 => [
+    356777994,297101558283,370126619148,423888914,297103723027,438846097940,348383347226,297105752603,296973699618,
+    365477233234,491065434,365825229403,507565642332,498841490018,434278435482,565547768475,434412653218,569842735779,
+    690501858,711641807588,829049124,990819011366]
+  | 1 => [
+    226643542538,658288095755,297510504978,727007572499,975714338,1004119013924,991099894322,707342418,729241170516,
+    656215972443,655949634146,656220303971,656083851890,782928323227,724939780771,789370774187,924662377187,1043093738,
+    1072838761196,928957344499,1110337842,1141558373172,1313962348,1313964468,1487372647278,1487372649398]
+  | 2 => [
+    640169994,660521630220,587492301331,224502350362,986939144731,587496495651,997676562995,656211845715,295369312858,
+    986939210331,655815484002,656016810602,997676628595,841623714,920367280803,866680187556,853593959082,926809731755,
+    1175345394,1208195373812,1173184810,1208193213228,1313962348,1313964468,1487372647278,1487372649398]
+  | 3 => [
+    503719946,520865851916,220133982738,774268922387,645419899419,647567383075,789301307955,291000945234,774268987987,
+    714139443803,718434411115,789301373555,1105936562,1137259004596,906774754,933183113956,973885674,1001902592748,
+    1244686628,928674237226,1244688748,1244690868,1416436411174,1416436413294,1416436415414]
+  | 4 => [
+    157789782538,583061156363,769368140306,770191386,793527202332,582865848866,583069544995,582932957738,4924976991711366480141867,
+    651369386578,651782525523,651436495450,791299961435,904476770,930966223460,920094587498,770320538,720504169115,
+    793527331484,789227975395,971858218,999685972780,1175417196,1345500181358]
+  | 5 => [
+    705245194,653997251083,727024480780,653588175378,653791599138,772417618,795744021076,366171259482,4878594384527630096408155,
+    4962712609359357714374242,368318743194,920298142363,580917863074,926740593323,580919626466,5246679849113002698874595,1106075882,1137259143916,
+    1244688676,1244690796,1416436413222,1416436415342]
+  | 6 => [
+    226643542538,587490273803,297510504978,587492370963,841492506,866680056348,840641817122,4633039325238484017356330,4925844205971582876917298,
+    707342418,729241170516,771788184154,864448555611,771922401890,789370706539,864450652827,924662244003,928957211315,
+    975976674,1004119276260,862381095659,991100156658,999820049195,1110337842,1141558373172,1313962348,1313964468,
+    1487372647278,1487372649398]
+  | 7 => [
+    222277206538,447832465931,447297489426,447836660243,772153370,795743756828,447565924898,5208033307770322988310051,4321059909433881035546154,
+    782724637234,638003282,658304870996,713736788570,793510224475,636561599074,718434409067,714005224050,793514418843,
+    906576034,933182915236,999677514475,1106008306,1137259076340,1244686628,1244688748,997605528435,1244690868,
+    1416436411174,1416436413294,1416436415414]
+  | 8 => [
+    655532235274,658287893003,2579725071546713255198226,5000694126258161178,908603426,587498660387,935399535140,920165823018,707344466,
+    729241172564,226649834074,986939210331,5606428260763412040531548,655867779682,4697706447557740728696426,997676628595,366236273306,986939275931,
+    5606418461493847453613724,853795285667,858090252971,997676694195,4019140698962996750458594,4623603608770311337811690,1175345394,1208195373812,1043161386,
+    1072838828844,1313962348,1313964468,1487372647278,1487372649398]
+  | 9 => [
+    157924000266,658288095755,5624756767042208304217612,4973408387736798738,4202634423041743700233307667,4144605985139986005722416666,989086628379,587158719010,933166002723,
+    5624717282015049041591844,587292936746,5529753496440338135653931,997676562995,655664353874,656211710547,655798571610,908669026,935399600740,
+    918018404970,5605220854420242195824235,656086086258,841623706,724935451291,866680187548,3184122554739510963355298,2335421931335509185904264874,855808551602,
+    930695557858,1175347442,1208195375860,1043159338,1072838826796,930963993394,1313962348,1313964468,1487372647278,
+    1487372649398]
+  | 10 => [
+    220131820042,772121438731,5294476209383989592735244,447301818898,447836592659,839264282,864463235612,842719963682,5292990967262887398620707,
+    447637363242,789301307955,4677569657408849490,3883148595363039748548478547,516218292826,862230096475,5312718599530031211626076,516285401698,5198588603796514889014883,
+    3854134375404339747180529258,1105934450,1137259002484,2872482944252800562904730,5372535464732873290999156379,3563076335035014910440392354,1103775914,718434542251,1137256843948,
+    4763246296082828359412764338,906772706,933183111908,5062445696853824524427218666,860166499059,1244686628,4981267510739075970121522,1203551937899,1244688748,
+    1244690868,1416436411174,1416436413294,1416436415414]
+  | 11 => [
+    307637584394,585131039243,5000775761670755405807116,307706855954,653850515987,5000766250350091993890324,307771802138,4923797508220490021346843,3705721824322398629928482,
+    4007953279226055923605034,1036460082,1066322567732,635967570,656088242772,703080538,724807723612,3771760879313519378972258,4073992334217176672648810,
+    583071636083,651369650842,4980391542297511218921115,782789849763,784937333419,651791112883,2791058709648547430815451,1175408860,4668734377069441458650866,
+    1175413028,904681770,930966428460,1175415148,1175417268,1345500173022,1345500177190,1345500179310,1345500181430]
+  | 12 => [
+    148990132746,301530743307,428083218,301532774931,443279477268,301266502170,301333611042,430260357674,148994327122,
+    563538631251,629479514,501261603419,649437977180,634204265058,503409087075,574276049515,647210998427,828911786,
+    853514138284,696858850,718157724388,645141109483,967594276,967596396,1132691477286,1132691479406]
+  | 13 => [
+    360972298,372328432139,374559998476,348387541522,120789973917956595219,419388721690,301331448354,434689542691,495259730,
+    120878321601662182995,511999021652,488108266074,569981080155,370050925154,574276047467,629610650,569981211291,649438108316,
+    111348432111522834082,507699927715,636418988714,574276178603,645138881251,763969770,786877203180,967594276,967596396,
+    1132691477286,1132691479406]
+  | 14 => [
+    655527971338,658287823371,586949073426,587492434451,112144425786291285530,587165278754,587366605362,366232011346,162221064794,
+    795729072731,908669026,935399600740,924527964786,366236271258,849500318363,991234243235,858090252971,997676694195,
+    793657086691,1173117162,1208193145580,1175349554,1208195377972,1313962348,1313964468,1487372647278,1487372649398]
+  | 15 => [
+    515809348106,518630017547,93418177318389050898,447440294426,849430850075,31421677616243435042,447708729906,858020784691,226574271058,
+    656071465555,299588715098,1101543522,1137254611556,299593040538,793514746523,654003673763,1103775914,1137256843948,
+    791444857579,1106008306,1137259076340,1244686628,1244688748,1244690868,1416436411174,1416436413294,1416436415414]
+  | 16 => [
+    3365011975922830725381642,587492098571,587009688082,587494468115,841492506,587496565275,866680056348,587141874210,587288609322,
+    977812529746,908736610,724937413219,935399668324,724727698026,997676694131,841691290,864452749979,866680255132,
+    978013856418,651851729578,997676753587,931100433195,997676890931,1313962348,1313964468,1487372647278,1487372649398]
+  | 17 => [
+    57966113473199369738,841490450,587496428051,866680054292,836279738906,722712265266,101898491377382090322,793654925907,978013860442,
+    793657023067,975908962,1004119208548,651851663978,793661485675,908863642,935399795356,909361556130,976042210,
+    1004119341796,931102604019,999819916075,999822080819,1313962348,1313964468,1487372647278,1487372649398]
+  | 18 => [
+    434374666,308176552459,449929546252,94570851433399217682,368234791450,368325165595,428186274338,83723387147244562002,653854710355,
+    368238985818,1032269922,1066318377572,368245412506,651786918563,578698810026,928739115691,1036667058,1066322774708,
+    1175410908,578703135466,1175413028,1175415148,926669226867,1175417268,1345500175070,1345500177190,1345500179310,
+    1345500181430]
+  | 19 => [
+    153356403210,4153471206378702347,564533266,441190648339,582935255572,561124874778,715521065506,718144602659,112215417955130039850,
+    629777310290,631709786,509912289883,651654799964,715590337122,718146765411,112215426751500148330,631777434,651654867612,
+    715655283362,778356402851,113679907520464578218,782651370155,715724554978,778356468451,113679907795619571434,782651435755,898322730,
+    4246545421385723057963,924450509612,1036869996,1203627713390]
+  | 20 => [
+    153557729802,5045183932598060555,637933586,447836523027,658304801300,3028415698696406554,578759492130,643071089194,4693929549136922194,
+    705110106,516558164571,727024345692,578761654882,714005226098,847201905306,776343136930,1103841450,1137256909484,
+    857939323570,847210097378,847212391146,1106006258,1137259074292,1244686628,787080555306,857947515698,1244688748,
+    857949809522,1244690868,1416436411174,1416436413294,1416436415414]
+  | 21 => [
+    570824714,447834425867,589585324556,3028415698696406546,643184001562,158324115365079309851,3892262427991213602,649626452522,847283497555,
+    772286554,159535558926350968411,795743890012,776215210602,858020915827,48819162719521367706,847218682523,510048604834,722723087011,
+    1106006194,1137259074228,4886840284920579304236770,973818090,5169170855447083914987,1001902525164,4578332431700934301426,858021112563,1203478205731,
+    1244686628,1244688748,1244690868,1416436411174,1416436413294,1416436415414]
+  | 22 => [
+    769439312394,4991405452026709522,774383642,587494400539,797960579612,924575865378,5511392859572147667641891,928870832690,160073581138,
+    656211577427,774451290,797960647260,840641884770,140524183205051655786,858090189419,840373580442,975845538,169921720336091997859,
+    1004119145124,140235680150276564650,858090257067,991100025522,840642015970,5159101447153582905066,858090320619,4587592693203832706858,999820114731,
+    1110337842,5474137195804782270259,1141558373172,1313962348,1313964468,1487372647278,1487372649398]
+  | 23 => [
+    724249612810,727007367691,774383634,587494400531,797960579604,769640639002,5018426775181461026,4906929949764841669963314,724450939474,
+    841627738,5428372451959353939547,866680191580,235237671522,991234243171,152540596543768522354,997676694131,841691290,866680255132,
+    793661485739,113716577024858679010,991234374371,862380962539,5132897288140159227634,997676825331,651855858474,1175349554,1208195377972,
+    1313962348,1313964468,1487372647278,1487372649398]
+  | 24 => [
+    728746041866,729362539019,5568727980684871186,166652346906,2913285690646085700726299,239666790946,729370790435,729167569450,2894399970891486210862642,
+    845889618,868882070099,871113638484,934910825050,2913285684172221693341275,797887048298,934977933978,937603568283,5613746385309402786,
+    5530900894931146678775474,239673148130,1133106776803,5152266328972462167786,999962790635,171582378736229576434,1139549227763,1133035539242,1313896754,
+    1350067845940,1452509548,1139477990258,1452511668,1629245115246,1629245117366]
+  | 25 => [
+    376227170826,376896162315,155636007442,1065710332435,299517411866,376629824034,1034496042,4846686108757667124779,1066320603692,
+    133533990734211870258,1066112985651,4397519072502220370,4424523078617269850,1032269922,507911740003,1066318377572,4027958754367930391373418,4320718670889662378454642,
+    299523768986,583065146011,121480466963567765162,1066043851435,1036665010,1066322772660,1132470600923,1175410908,1132544269603,
+    1175413028,1175415148,4551203028455028987762,926669228915,1175417268,1345500175070,1345500177190,1345500179310,1345500181430]
+  | 26 => [
+    2630404848790013450,564531218,441190580755,582935253524,295090389530,441192808987,297237873186,441194906147,112215419054633016874,
+    361664547410,509910256211,631707738,509912222299,651654797916,509648112226,130382949014103678563,509782329962,295094583962,
+    297242067618,778356402851,113681033420362770090,782651370155,698949858,132416280815672780515,720374407908,711650255594,898322730,
+    4246545456570086496043,924450509612,1036869996,1203627713390]
+  | 27 => [
+    570826762,447834491403,589585326604,228719657490,87932810298149594643,561332494874,121367576788525669922,96300489601121019434,87642328671923234386,
+    839395418,864463366748,120624458111510406754,585284135523,849296763506,782859115163,641051595426,973752490,1001902459564,
+    789301566131,4845747170340580136674,860162042595,1040996594,1070622071540,1244686628,649641530154,1244688748,1244690868,
+    1416436411174,1416436413294,1416436415414]
+  | 28 => [
+    501616650,445617668619,518649156108,445072343570,3590922372826175411731,445286253082,148812222955872345627,48517006760469360162,445420470826,
+    1588856165695056025138,47017995245986539090,514339447379,770121818,150303452368848053851,793527132764,514347836003,776145937002,643121220250,
+    791297729179,837298338,714070301347,862246677156,647416187562,847080073906,718365268659,3681648004171565668066,789225743075,
+    904612074,4864502067976577521387,930966358764,971788594,999685903156,1175415148,1175417268,1345500179310,1345500181430]
+  | 29 => [
+    584725889546,585275343371,584860107282,585279875603,584929378842,585281972763,584996487714,973613098,5151310424522688337451,
+    1001902320172,585143288370,772347986,653999147603,795743951444,769638603354,67486441353062411874,130933248768956718698,3902778905593771234930,
+    839594138,864463565468,928464511650,131577222009627371178,999677110955,906764514,933183103716,909359457002,999679208171,
+    720506196722,973945130,1001902652204,720508293938,928885914419,997605391219,1244690868,1416436415414]
+  | 30 => [
+    367265802,308174455307,381210069516,350675536402,307841073690,307910279714,120826837527768882730,635770962,656088046164,
+    563410704986,121768917232649528938,578778634859,640921442930,651438856858,4612629730920854674532002,860019636899,4549771138849753568938,651789081259,
+    1036667058,1066322774708,1175410908,507836240610,4550321396041757267690,789228040939,1175413028,857949748019,1175415148,
+    1175417268,1345500175070,1345500177190,1345500179310,1345500181430]
+  | 31 => [
+    570826762,158384597274921821707,589585326604,226572173842,776416403987,5186850886954990761492,561332494874,5130645998205680285211,447563827746,
+    141089649381421114930,789301305907,78499457329746964050,776416535123,839395418,4881560628874818655835,864463366748,148845700585527731810,585284135523,
+    847082170986,4863104869071780615794,789301437043,149098227928274069146,714139572891,718434540203,1105938610,5160514399302074799795,1137259006644,
+    150574238726737127138,860162042595,973885674,5169170598994846455531,1001902592748,3063181877718270136099,1244686628,4855070983615563757354,1244688748,
+    1244690868,1416436411174,1416436413294,1416436415414]
+  | 32 => [
+    157991109130,589704595979,6080842565924891708940,439311467026,1582705137027935172115,69871450032632258074,589438392866,4605363124264355286563,589507664426,
+    4900799259545250352683,3995495795016476184114,439313629778,977877082,179154943996863211099,1006335769180,720720444003,991169165938,5768806901377302853235,
+    168149043708268930714,924731585179,1112299690,1143774927532,931174036147,4596240440117221168866,1002034576099,1179543794,5778796448310443939571,
+    1212494539508,1383233828,1383235948,1383238068,1558308879142,1558308881262,1558308883382]
+  | 33 => [
+    435016499722,3128498823552127258123,162286076434,589708790291,6081419026677195132436,589226580506,589711088155,6081679110638813367836,589436295714,
+    4605074893888203574819,1591063817944924747306,4292084851527368625714,435022856786,987008481875,5776032645479209170516,57477630962756249178,920436486747,4515546322921293125218,
+    727156603491,929026421355,162051671191185288818,999893383795,986935016098,1244551346,1279131540148,651921007330,1242390762,
+    1279129379564,1383233828,999819918130,1383235948,1383238068,1558308879142,1558308881262,1558308883382]
+  | 34 => [
+    299796398602,729362469387,6385789468265119534604,370663426578,729364634131,6386068410233596464660,441530319386,4023165076047976255003,512397347362,
+    4318591923195806010915,4585790770296117579306,4890440989480802111026,845889618,871113638484,441532547674,798086480475,6099416431772962977372,107017974515102936674,
+    798088577635,116241056005732986522,866805957275,512401672866,866808054435,6099416440852800927396,980240610,6037636896475834259171,1008552725220,
+    1068682261227,1066400559858,1132905511722,1139549289267,1452509548,1210414300019,1452511668,1629245115246,1629245117366]
+  | 35 => [
+    494867186186,994698336779,4576360970750075139596,144837771794,582914017811,958666778,995377814044,94091209242866902562,994966772259,
+    494877606482,87091515902537002586,651639988827,700852322,4523524458439019370083,722590902884,995113775723,995180884595,1061398054035,
+    1106133140,1106135260,4226954506492399097570,649568002787,1106137380,1106141548,902584690,928749738868,1106143668,
+    1274563936918,1274563939038,1274563941158,1274563945326,1274563947446]
+  | 36 => [
+    222071685642,359596821003,155499692562,580701786643,366039271963,895885346,924448072228,222080139858,636622412371,
+    698820698,720374278748,645212346987,578636092067,898187434,924450374316,1036865756,1036867876,1036869996,
+    1203627709150,1203627711270,1203627713390]
+  | 37 => [
+    157856891402,646927335366155,609818817928722,937198405099027,610093695835674,839393314,585281833507,864463364644,113597557809159717,
+    962762050444842,110184673716543019,963036928351794,228726014546,653997183571,772354138,653999280731,795743957596,646617057533538,
+    654001517155,654005711467,772417690,161463977527446152859,795744021148,936888127266466,924593035947,926740519603,791440470755,
+    791444665067,973879594,1001902586668,991030950706,1041131890,1070622206836,1244690868,1416436415414]
+  | 38 => [
+    153490620938,629051136220683,600463833898514,601013589712410,2625764252261915,770054178,445626124835,793527065124,104299803479711269,
+    647411860010,2652152531328555,782655429170,102584565340380723,568797266,514339377747,587368704596,640971571802,514343572059,
+    628741118434914,849361709667,647414022762,855804160627,703078554,151979882412338390683,724807721628,849361775267,707426525866,
+    855804226227,2625454234476258,904546538,930966293228,2651842513542954,1036802354,1066322910004,1175415148,1175417268,
+    1345500179310,1345500181430]
+  | 39 => [
+    228864360970,797945629195,228866523666,727150172691,18043693752983066,726806176290,727154367011,170373428814415996458,727156400683,
+    164439851602,18026376444845658,978010210,1006335902308,795588430442,1072825905771,864180048538,864591090331,21555825949875868,
+    978073762,1006335965860,21554691038322346,21555240794136242,21457677357227746,933048691434,1133037570795,148518615420051180,933182909170,
+    1137332538099,149081565373472500,1072832197419,1244690802,1279131679604,1383238068,1558308883382]
+  | 40 => [
+    226643477002,587490134539,160071483922,727007433235,840440490522,587494328859,27032742518136354,143313916883335718442,858090121771,
+    226647736914,774447194,797960643164,655884687970,656218135139,29709520755826276,656086014578,29709495246069363,774518938,
+    797960714908,27042088366972578,724734120618,858090257067,29593230221319906,858090322667,5539610407497620165085066510122,1175349554,997676888883,
+    1208195377972,158361701487812405,1313962348,1274561770931,1313964468,1487372647278,1487372649398]
+  | 41 => [
+    586879797770,587490069003,11413646127996428,297510437394,587081124378,11413585218313755,166513934882,933165863459,789370645035,
+    9045280901897810,110149773098032723,841560154,656216037979,866680123996,113888112632471133,9028513349574242,110157744557334122,4997817050214585482950258,
+    841627802,866680191644,297520988834,991234237091,789370780331,997676688051,862381095659,930890453802,1175349554,
+    1208195377972,1313962348,1313964468,1487372647278,1487372649398]
+  | 42 => [
+    9045280633462282,840440492562,110158568922619411,841494554,587496561179,866680058396,113888112364035613,930410072610,933165730339,
+    12838595749289508,110140152102854186,12794065528364594,774514770,170984868614684091987,797960710740,771788253786,297520923234,991234237027,
+    651849699946,152592379418244097650,997676687987,841693338,14629792539569084774043,866680257180,651851797162,793661487787,930678508258,
+    12829481308593891,862380964587,1175349554,1208195377972,1313962348,1313964468,1487372647278,1487372649398]
+  | 43 => [
+    724249545226,587492033035,587007590930,795726912019,587076862490,2406385426439707,908601378,935399533092,587288674858,
+    2406412496477739,774516818,724933216851,797960712788,374213060402778,724585089634,374240130440810,997676692083,977946751642,
+    978013860514,793657023139,997676757683,908867810,935399799524,651853828842,862380958443,113035149298441964,997676825331,
+    110175869310410538,997676890931,1274483578219,1313962348,1313964468,1487372647278,1487372649398]
+  | 44 => [
+    845824010,2225304832242804327527947,871113572876,728888642066,11994686551563795,728955750938,729368889883,11994756571274780,170947314210,
+    1075038392867,372815174226,866805686867,113616222948499028,113560147855482458,178849825130430408290,1075042587235,793721969258,104045515142667883,
+    980240538,1006325281435,1008552725148,122623501955047069,793724132010,104045523992649387,9029081653386978,5622073920757400577849074,1133035338538,
+    1313896754,1350067845940,1452509548,1139477789554,1452511668,1629245115246,1629245117366]
+  | 45 => [
+    307576832522,308178715147,1262387324329484,307700498962,653850450451,307838911002,1032200226,1066318307876,307979485738,
+    1262353224637995,310467952713298,328609894571610,1182105795632738,1034434666,578778763883,1066320542316,139766183667506797,4374721785506542435513970,
+    368245410458,791300156059,141900587018490816162,651786853027,1036667058,1066322774708,1175410908,789230267123,1175413028,
+    1132613539179,1175415148,1175417268,1345500175070,1345500177190,1345500179310,1345500181430]
+  | 46 => [
+    447219827210,447834358283,447303983634,447836455443,447842951707,447563760162,510128431651,447706636850,638062674,
+    658304930388,714139507291,510044342882,718434474603,643138327154,862234290843,1105938610,1137259006644,510052868834,
+    973885674,1001902592748,860166499059,2384675733432338050851,1244686628,1244688748,1244690868,1416436411174,1416436413294,
+    1416436415414]
+  | 47 => [
+    363948212746,583060883979,582647745042,722578383379,770193434,151951821784693417499,793527204380,164232233506,141279892912865093202,
+    651782527571,651440691802,4896818821105952538064475,363956666978,920228801123,133559612955379967594,924523768427,770322586,720504300187,
+    793527333532,860021461667,860023558883,1036869930,1066322977580,899414526999290802027,1175417196,1345500181358]
+  | 48 => [
+    516554039819,153564021266,707696988691,516159775258,441322701346,516564591139,133821095760733218346,718434406955,516428210738,
+    656073230931,772282458,849430981211,795743885916,441325003362,782724766322,858020915827,653999147675,441326830242,
+    1103775914,1137256843948,1106008306,1137259076340,2753610878806490967843,1244686628,1240976230046501531499,1244688748,1244690868,
+    1416436411174,1416436413294,1416436415414]
+  | 49 => [
+    155778613770,658287823371,366229979666,587492364819,159987846031250105882,587494332955,587230220834,587364438578,366232011346,
+    655729298010,795729142363,975779938,1004119079524,991099959922,2202413136421839307114138,849500318363,924662248099,858090252971,
+    928957215411,793659253475,1173117162,1208193145580,1110337842,1141558373172,1313962348,1313964468,1487372647278,
+    1487372649398]
+  | 50 => [
+    220131820042,518630017547,295291781650,570257971731,151062836903041115674,447842947611,124597185770366510626,578847906339,447706632754,
+    295293747794,516212001370,862230096475,1105934450,1137259002484,3393048711495930803750554,714139574939,906576034,933182915236,
+    718434542251,973885674,1001902592748,860166499059,604564395132098539299,1244686628,1244688748,1244690868,1416436411174,
+    1416436413294,1416436415414]
+  | 51 => [
+    153488523786,428454775307,641055660563,299517411866,376906717723,115067833648826099234,439192193571,649645595187,572336312915,
+    299521671770,837234786,862246613604,578778763883,640980097690,904544426,930966291116,971655346,999685769908,
+    2126123788287094124251,1175410908,649570032370,927084606550521245475,1175413028,1175415148,926524523378,1175417268,1345500175070,
+    1345500177190,1345500179310,1345500181430]
+  | 52 => [
+    222277272074,5167198594325555551755,151416537618,656069102099,5170367422572536372756,561332494874,782858850843,2095268219305994591778,578847908387,
+    789301301811,222283498066,707696990803,839329882,864463301212,578847976035,2399666016476141035114,718434409067,849296697970,
+    653724486306,1103775914,1137256843948,860162108131,1040996594,1070622071540,1244686628,1244688748,1244690868,
+    1416436411174,1416436413294,1416436415414]
+  | 53 => [
+    76932631312277002,727007435275,76941427405299218,841492506,1236522418604005748251,866680056348,587229954594,77004958821588515,587288609322,
+    77005199079710251,587364172338,77005508577402419,774518866,724933286483,797960714836,724520147546,724935449179,5492872479199443394140,
+    724654365282,1208843083621303938666,724942010987,370531375770,793654993563,5492872189203511877276,160899067418604807842,793659187875,922918541691302801066,
+    793661487787,975974626,1004119274212,991100154610,85440412021759786,1110337842,1141558373172,1313962348,85440961777573746,
+    1313964468,1487372647278,1487372649398]
+  | 54 => [
+    435016761866,5490332458062029364747,362008347154,918288869907,589224415770,589711020571,77296871123000860,589436228130,77295470703615523,
+    397789449346806279722,929026288171,77277629669514802,435022791250,797945825875,5779714058348875062868,83128131032784474,989155963483,56516247679853227618,
+    727156603491,999893381747,795594918562,1242388650,1279129377452,651920939746,85459095683669731,1244553458,1279131542260,
+    1383233828,1383235948,1383238068,1558308879142,1558308881262,1558308883382]
+  | 55 => [
+    370665589258,798084375051,912994322,798086472211,939833111060,512399510042,5795532688189745896987,437245903394,57312173268999715,
+    57311305425559082,913066066,189999365601217554003,939833182804,512401672794,866807982683,6102207548096253369948,866598267498,4211391177514035814042,
+    441540870818,57875123222421155,57874255378980522,92452289998560994,1133106838243,360581597364604202730,1004253364971,1139549289203,725008716586,
+    95038341347090219,1313896754,1350067845940,1452509548,1452511668,1629245115246,1629245117366]
+  | 56 => [
+    286047404554,494957298187,4578846660325984542220,956434450,995375581716,281953763866,994895333915,56899445873398851122,509989683763,
+    648953469530,4558958218464497606235,711853484643,714000968299,967258226,995386405492,1106133140,580846293659,4209660120948411571890,
+    1839900917773590425307,1106135260,1106139428,835408170,860030194476,1106141548,622416900759207374771,1106143668,1274563936918,
+    1274563939038,1274563943206,1274563945326,1274563947446]
+  | 57 => [
+    64786816036838922,923762102795,21800885777407500,891490322,924030538259,924443677204,21800981566922261,64830796501949978,505535332898,
+    66273355757592099,576402293290,576492538411,21800946904669740,631578706,649423231571,651654668884,48822579323018837,893790298,
+    924445977180,924171250275,64786903756512874,647076586138,46816769466244763,46789556553457314,18941666916638378,1036865756,716075119331,
+    64830884221624042,1036867876,576421561130,66264922262150955,990812112235,1036869996,1203627709150,1203627711270,1203627713390]
+  | 58 => [
+    494730805770,64856909903109643,562169874,578482668051,580718299668,21510426726833685,844305207834,853163577883,27693796964769308,
+    826478626,853511705124,505468224042,66264284786662955,494743388754,578491449939,64848493587537492,629549146,647210803803,
+    649438046812,57539224048836189,713377978978,29954048233905763,828846186,853514072684,64785804244885146,576203131554,18950463009660579,
+    505480807082,576421561003,66273443477266092,713579305698,715936504547,29963171784629988,644998376170,56113956331527915,967594276,
+    967596396,1132691477286,1132691479406]
+  | 59 => [
+    83933806239794698,923762102795,552065237522,511977783827,67399255664434708,564267034,580697260571,582934989340,21800981264408093,
+    46815393197704738,924030538275,895684650,924447871532,887498834,121097550254425683,924439685716,18895496018206298,64786920936382043,
+    631578722,924043324003,651654668900,83933808655713898,786862185067,640783032946,924244650611,564592794,509909992091,
+    582935315100,66836977546239645,646875259554,707489378979,66807168652877482,66817949802546866,713931829939,64829793299930850,578417724138,
+    18959542570524395,64830617933651698,46815395613624106,786870573867,898255154,121142594798733107,924450442036,1036867948,1036870068,
+    1203627711342,1203627713462]
+  | 60 => [
+    1082331146,1137235399180,570558482,587341038099,589585058324,22672644877131285,64831621135670810,1127773049378,1136977449515,
+    66282976484335154,64784464215088722,18898554034921043,644950006362,1136702857819,1101340770,1137254408804,649714735723,66255061017239194,
+    64832018092990107,64786938116251298,18941976154283690,585145713330,66283373441654451,66255062394586850,930955537123,148138397543286506,999675415275,
+    722584679154,1137049359091,1244686628,1244688748,997462920050,1244690868,1416436411174,1416436413294,1416436415414]
+  | 61 => [
+    64787090914745866,994629063179,958599186,995377746452,994964607515,64839867472879138,507749925418,66563901705231915,578616885810,
+    578709228083,22091501442244148,2787783093574976265810,651637824083,700784730,722590835292,962996322,995382143588,995105319531,
+    64787187224354418,1106135188,649567935131,18941950384479922,1106137308,718010655458,1106139428,787011285803,64839963782487858,
+    1106141548,578638250866,66555476799725427,1061746181555,1106143668,1274563938966,1274563941086,1274563943206,1274563945326,
+    1274563947446]
+  | 62 => [
+    556496126474,994559789579,72920007960544786,494957298195,566296602,994828225051,585151611420,72920009034286626,503547232803,
+    962725930,130420248913757739,995381873196,990818470450,952442962,83942897620469331,995371590228,566499418,40103587397617243,
+    585151814236,984030192226,994975228515,103055919210415722,789074612843,990814478962,64864615284197018,582920635035,960966818,
+    640986524323,995380114084,645013056170,645147273906,65990515191039714,580848648931,580563043050,789083001579,111308571666663210,
+    849292708651,111871521620084530,853587675955,967596402,995386743668,1106143668,1274563947446]
+  | 63 => [
+    556494029322,923692829195,72919999370610194,494888092179,564199450,923961264667,582934921756,72920000444352034,503478026787,
+    895617066,121131574682306091,924447803948,885334098,83942888762099283,924437520980,564402266,39813316327884379,582935124572,
+    915310715490,924108268131,102774444233705066,786860020331,56104061800662642,924242485875,64855819191174810,580706042523,893857954,
+    640917318307,924446044836,919748424370,645212285619,65981719098017506,578634056419,578415559402,786868409067,833243442,
+    112144200503772979,857813437236,1036867948,1036870068,1203627711342,1203627713462]
+  | 64 => [
+    556498223626,1065426749963,72920016550479378,495026504211,568393754,1065695185435,587368301084,3217320569156791842,1031931946,
+    139717719238231595,1066318039596,72920018429527602,510058889779,1019551826,4577135864162074623571,1066305659476,568596570,40393858467350107,
+    587368503900,1053024395874,1065842188899,46298384430341732,3216832524238319205,112344593441867370,860008682091,1059192119922,1061614330490,
+    46298358920584827,2928602147021254268,64873411377219226,585135227547,642800560802,641055730339,46861334383763108,3217395474191740581,1034367154,
+    1066320474804,643068996282,46861308874006203,2929165096974675644,46190615110950626,3216724754382057187,582777635562,860017070827,66843736214193906,
+    583069532915,2928494377701863162,3216723079076376362,46790123825995570,3217324271418601267,1036734778,787084888891,1066322842428,139766193122254653,
+    1175413100,1175415220,2929093886416908218,1132687150587,1175417340,2733839622259470142,1345500177262,1345500179382,1345500181502]
+  | 65 => [
+    1015222282,139647666182800907,1066301329932,84012062128588306,641055459859,507817034274,578683994666,1066041283115,85137962035430962,
+    649645394483,1027940434,4575406517647664086611,1066314048084,4531019003977800744538,1065903006299,1057044636258,40367470188283498,578778569323,
+    1061482209906,720504236699,720227412642,971655346,999685769908,155646746455806447584987,1175410908,789225878243,1175413028,
+    578705359658,1175415148,1175417268,1345500175070,1345500177190,1345500179310,1345500181430]
+  | 66 => [
+    556498223626,1065426749963,72920016550479378,495026504211,568393754,1065695185435,587368301084,138002481098901026,1065841986083,
+    72920018161092138,507911406123,1061748345394,1019551826,4577135864162074623571,1066305659476,568596570,40393858467350107,587368503900,
+    640965349986,1065846383203,1057044636266,92723594805495410,1066114818675,64873411377219226,585135227547,136843966630446754,778494683811,
+    1032269994,2750703612042887167659,1066318377644,92723595342366386,787084618419,640973738722,66562261237483242,583067435755,4270776028375579496178,
+    1057464472362,920228875051,1036734770,924523842355,1066322842420,1036870002,112453198739261299,1066322977652]
+  | 67 => [
+    556500320778,1136293710347,72920025140413970,495095710227,570490906,1136562145819,589584990748,147009680353642018,1136708946467,
+    72920026751026730,507980612139,1132615305786,1086660690,4881507141378282225235,1137239728724,570693722,40684129537082971,589585193564,
+    641032458850,1136713343587,1125764113002,1136981779059,64882207470241434,587349820059,778563889827,1099378858,1137252446892,
+    787153824435,1132621935290,641040847586,66571057330505450,585282028267,4575147305591787097850,3099426066206781210410,920298081067,1103843634,
+    1137256911668,926740532027,1106076026,1137259144060,1244688820,165421532256302222411771,1244690940,1416436413366,1416436415486]
+  | 68 => [
+    556502417930,1207160670731,72920033730348562,495164916243,572588058,1207429106203,591801680412,156016879608383010,1207575906851,
+    1196972706346,72920035877832242,512344785459,1153769554,5185878418594489826899,1208173797972,572790874,40974400606815835,591801883228,
+    641099567714,1207580303971,92714541014435434,1207781630571,1198778557042,64891003563263642,589564412571,154858356281558690,778633095843,
+    92714541551306410,785075546795,1170682034,1208190710452,1203627307706,641107956450,2520909058737729048298,67142803376948978,587500815091,
+    1168855338,853795293995,1208188883756,857821825842,857956043578,139201842741626738,1062101410675,139764792695048058,1066396377979,
+    1175417274,1208195445692,1313964540,1487372649470]
+  | 69 => [
+    556500320778,1136293710347,72920025140413970,495095710227,570490906,1136562145819,589584990748,147009680353642018,1136708946467,
+    1128253229610,72920027287897650,512275579443,1132548196922,1086660690,4881507141378282225235,1137239728724,570693722,40684129537082971,
+    589585193564,641032458850,1136713343587,92714532424500842,1136914670187,1130059080306,4863618262664267304570,64882207470241434,587349820059,
+    145851157026817698,778563889827,92714532961371818,785006340779,1103573170,1137256641204,641040847586,2511685686700874272490,67134007283926770,
+    585286222579,1101746474,853726087979,1137254814508,1132557194042,858021055291,1041064314,140037471578736507,1070622139260,
+    1244688820,1244690940,1416436413366,1416436415486]
+  | 70 => [
+    556498223626,1065426749963,72920016550479378,495026504211,568393754,1065695185435,587368301084,138002481098901026,1065841986083,
+    72920018161092138,507911406123,138846906029033010,1066043312691,1019551826,4577135864162074623571,1066305659476,568596570,40393858467350107,
+    587368503900,640965349986,1065846383203,1057044636266,647407800946,1066114818683,64873411377219226,585135227547,778494683811,
+    1032269994,1066318377644,787084618427,640973738722,66562261237483242,583067435755,647416189682,904546610,930966293300,
+    1036734778,1066322842428,1175413100,1175415220,926528719802,1175417340,1345500177262,1345500179382,1345500181502]
+  | 71 => [
+    556496126474,994559789579,72920007960544786,494957298195,155674416571917011924500,566296602,994828225051,585151611420,958531618,
+    130402656727713315,995377678884,72920009839593018,509989683771,952442962,4272764586945867021907,995371590228,566499418,40103587397617243,
+    585151814236,85041520700933730,651635659363,995044434539,995111543411,990472643194,64864615284197018,582920635035,1513006304566178352802,
+    711853484715,714000968371,967258298,995386405564,580428825314,651644048099,66834940121171706,580854940411,1106135332,
+    1106139500,835408242,860030194548,1106141620,1106143740,1274563939110,1274563943278,1274563945398,1274563947518]
+  | 72 => [
+    1013057546,139638605940639243,1066299165196,74608866410743314,495026504211,568393754,1065707768347,587368301084,139766140984770077,
+    505361269282,3170952039381220899,1056836815402,569987105330,1066043312691,716225527203380788,505629704762,93231568899130962,1065565297235,
+    582173655642,636760560219,2625462586921598556,56113155857040994,1065833732707,1032067178,1066318174828,31360614253839986,647497978483,
+    2919312869572361850,64873462916826778,585135227547,702949538,1065846518435,724807592612,1580918039503322789,93231571315050154,860013011627,
+    2370717846520086194,711788473018,1066114953915,2157377700599840444,582662685410,3172922364218195683,2622330628049878762,1034502386,139728429009454835,
+    1066320610036,582931120890,56113158272960298,860021400363,1036734778,139737819192608571,1066322842428,1175413100,2921846144362758010,
+    1175415220,1175417340,1345500177262,1345500179382,1345500181502]
+  | 73 => [
+    1013057546,139638605940639243,1066299165196,74608866410743314,495026504211,568393754,1065707768347,587368301084,139766140984770077,
+    1053024193058,716163404796411427,1056836815402,74608868289791538,510058889779,1061614127674,716198589168500283,353102406487260754,1065565297235,
+    582173655642,636760560219,2625462586921598556,642800357986,1065833732707,1032067178,1066318174828,355072731324235378,643068793466,
+    64873462916826778,585135227547,702949538,724807592612,860013011627,1034367154,1066320474804,711788473018,138021986963146466,
+    1065846653667,2622330628049878762,66843787753801458,583069532915,139147886869989114,1066115089147,1468818706998116138,860021400363,720294521650,
+    1036734778,1066322842428,1175413100,1175415220,1175417340,1345500177262,1345500179382,1345500181502]
+  | 74 => [
+    945948682,130349931709187595,995365095948,74608857820808722,494957298195,566296602,994840807963,585151611420,130468395782389277,
+    983822371362,74608859431421490,507842200115,569985008186,995176352315,706928056878906940,353093610394238546,994698336851,580026171994,
+    636691354203,2625172040973958748,960764002,995379911268,135549297720190692902506,995033881195,354782460254502514,31079139277129338,647428772475,
+    64864666823804570,582920635035,720359465635,767961258,791310379692,965161138,995384308404,2370709050427063994,2622312760985927394,
+    135549297720190692904682,66553516684068594,580852843251,967393530,130439754778003195,995386540796,1106137380,718289576747,1106139500,
+    786799405938,1106141620,2372397900287328186,1106143740,1274563941158,1274563943278,1274563945398,1274563947518]
+  | 75 => [
+    494294598154,574685202,18896555684019731,594018370068,2910496988250914330,1278512073243,578486966895918626,1278646290979,512145556010,
+    1274537970226,2621666802770525778,636968313427,1231431770,1766275919566487131,1279118420572,645155594850,645289812586,1137237564018,
+    589161759386,2596171085395410594,1278650958499,3495782455299161770,1278785176235,910905570,180487703806312601315,937616429796,795605414634,
+    1045258538,180525438513356101419,1075055518508,4145881083134492530,1137332679539,1383238068,1558308883382]
+  | 76 => [
+    1147275274,578792847210593803,1208167303692,494292501010,572588058,18896555407195675,591801680412,2910496987982478882,1207645112867,
+    578486966887530026,1207779330603,512143458866,512210567738,1151604818,1173849107099172435,1208171633236,586468622938,1207441824347,
+    2891374281768975970,712060899939,613952813953597034,716355867243,1201267808882,2621666802502090394,636899107483,1164322978,1766275919289663139,
+    1208184351396,645153497770,645287715506,1203545451194,587014275810,2596171085387022058,1207783998187,143250798878310684402,1207918215923,
+    587366597370,908808490,170976101393306113835,935399740204,793457931058,793525039930,1043161458,171013836100349613939,1072838828916,
+    1061967192954,1110405562,1141558440892,1313964540,1487372649470]
+  | 77 => [
+    1080166410,578792846933769739,1137233234444,494290403858,570490906,18896555130371611,589584990748,2910496987714043426,1136778152483,
+    578486966879141418,1136912370219,20927618589539890,512275579443,1084495954,1173849106822348371,1137237563988,584321139290,1136574863963,
+    2891374281500540514,711991693923,613952813945208426,716286661227,1132548332154,2621666802233654938,636829901467,1097214114,1766275919012839075,
+    1137250282148,645151400618,1768014761487122098,1136973458099,645285618362,584866792162,4611987949337329386,1136917037803,55488301819117298,
+    585286222579,142962568502158972666,1137051255547,906711338,161464498980299626283,933183050540,1729684171755765554,791444665139,920163930938,
+    162909179363286444897059104626,1041064314,1070622139260,1244688820,1244690940,1416436413366,1416436415486]
+  | 78 => [
+    1013057546,578792846656945675,1066299165196,494288306706,568393754,18896554853547547,587368301084,494690959906,1065911192099,
+    20927618044280362,507911406123,569987105330,578486967139188282,1066112518715,1017387090,1173849106545524307,1066303494740,582173655642,
+    1065707903579,2891374281232105058,711922487907,1171219658042130034,1066043447923,613952814205255290,718364938875,2621666801965219482,636760695451,
+    1030105250,1766275918736015011,1066316212900,1768014760941862570,1065972279979,1208937304921882290,647498113715,1061551483578,582719308514,
+    149994269779736460561903331,55488301533904618,583067435755,1034502386,1066320610036,149389797952783140595068666,1729684171470552874,789225878315,130340075606815454215696178,
+    971723066,999685837628,1175413100,1175415220,1175417340,1345500177262,1345500179382,1345500181502]
+  | _ => []
+
+def checked (k : ℕ) : Bool :=
+  decide ((pins (sheet k).rows).length ≤ 8) &&
+    (pathBits k == Reject.mark ((paths k).flatMap keys)) && (paths k).all (valid k)
+
+end Chroma.Divide.Route
+end
+
+/- HighMark -/
+section
+namespace Chroma.HighMark
+open Finset Oct Divide
+abbrev row (k : ℕ) := (sheet k).rows
+def cap (k : ℕ) := if k = 80 ∨ k = 81 then 9 else 10
+
+structure Form where
+  count : ℕ
+  pin : ℕ
+  edges : List (ℕ × ℕ)
+  deriving DecidableEq, Repr
+
+def move (n d x : ℕ) := if x < n then x else x+d
+
+def put (n : ℕ) (s : Form) (i : ℕ) (t : Form) : Form :=
+  let f := move n s.count
+  ⟨s.count+t.count,s.pin,s.edges ++ t.edges.map (fun e => (f e.1,f e.2)) ++ [(n+i,f t.pin)]⟩
+
+def start (n q : ℕ) : Form :=
+  ⟨q,n,if q = 1 then [] else (List.range q).map fun i => (n+i,n+OS.roll q i)⟩
+
+def arity (q : ℕ) (center : Bool) :=
+  (if q = 1 then 3 else q) - (if center then 0 else 1)
+
+def site (q : ℕ) (center : Bool) (i : ℕ) :=
+  if q = 1 then 0 else if center then i else i+1
+
+def build (n q : ℕ) (center : Bool) (ps : List Form) : Form :=
+  ps.zipIdx.foldl (fun t p => put n t (site q center p.2) p.1) (start n q)
+
+def grid (k : ℕ) (s : Form) : Table :=
+  s.edges.foldl (fun l e => Bare.Draw.join l e.1 e.2) (row k ++ List.replicate s.count [])
+
+def valid (n : ℕ) (s : Form) : Prop :=
+  s.pin < n+s.count ∧ ∀ e ∈ s.edges, e.1 < n+s.count ∧ e.2 < n+s.count
+
+def clear (k : ℕ) (s : Form) := ¬ ∃ w, Oct.reject (grid k s) k w = true
+
+variable {V : Type} [DecidableEq V]
+
+def Lives (G : Frame V) (k : ℕ) (f : ℕ → V) (T : Finset V) (x : V) (s : Form) : Prop :=
+  let n := (row k).length
+  ∃ g : ℕ → V, (∀ i < n, g i = f i) ∧
+    Set.InjOn g (↑(range (n+s.count)) : Set ℕ) ∧
+    (∀ i < s.count, g (n+i) ∈ T) ∧ g s.pin = x ∧
+    ∀ e ∈ s.edges, g e.2 ∈ G.nb (g e.1)
+
+structure Site (G : Frame V) (k : ℕ) (S : Finset V) (f : ℕ → V) (B : Finset V) : Prop
+    extends Oct.Region G k S f where
+  lower : 79 ≤ k
+  upper : k < 83
+  shore : Part G S B
+  fault : Bad G B
+  low : 3 ≤ G.cross B
+  high : G.cross B ≤ cap k
+
+end Chroma.HighMark
+end
+
+/- HighBook -/
+section
+namespace Chroma.HighMark
+
+structure Entry where
+  q : ℕ
+  weight : ℕ
+  form : Form
+  deriving DecidableEq, Repr
+
+def blank : Entry := ⟨0,0,⟨0,0,[]⟩⟩
+
+def book : ℕ → List Entry
+  | 79 => [
+  ⟨0,1,⟨0,1,[]⟩⟩,
+  ⟨0,1,⟨0,7,[]⟩⟩,
+  ⟨0,1,⟨0,10,[]⟩⟩,
+  ⟨0,1,⟨0,11,[]⟩⟩,
+  ⟨0,1,⟨0,12,[]⟩⟩,
+  ⟨0,1,⟨0,13,[]⟩⟩,
+  ⟨0,1,⟨0,14,[]⟩⟩,
+  ⟨0,1,⟨0,15,[]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,11),(16,7)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,11),(16,10)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,12),(16,1)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,12),(16,10)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,13),(16,10)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,13),(16,11)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,13),(16,12)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,14),(16,10)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,14),(16,11)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,14),(16,12)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,14),(16,13)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,15),(16,10)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,15),(16,13)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,15),(16,14)]⟩⟩,
+  ⟨3,2,⟨3,16,[(16,17),(17,18),(18,16),(17,13),(18,10)]⟩⟩,
+  ⟨1,3,⟨4,16,[(17,18),(18,19),(19,17),(18,13),(19,10),(16,17),(16,14)]⟩⟩,
+  ⟨1,3,⟨4,16,[(17,18),(18,19),(19,17),(18,13),(19,10),(16,17),(16,15)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,11),(19,10),(17,19),(18,13)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,11),(19,10),(17,19),(18,14)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,12),(19,10),(17,19),(18,14)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,13),(19,10),(17,19),(18,14)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,13),(19,10),(17,19),(18,15)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,13),(19,11),(17,19),(18,14)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,13),(19,12),(17,19),(18,10)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,13),(19,12),(17,19),(18,14)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,14),(19,10),(17,19),(18,12)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,14),(19,10),(17,19),(18,13)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,14),(19,11),(17,19),(18,13)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,14),(19,12),(17,19),(18,10)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,14),(19,13),(17,19),(18,10)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,14),(19,13),(17,19),(18,11)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,15),(19,10),(17,19),(18,13)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,15),(19,13),(17,19),(18,10)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(18,10)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(18,13)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,11),(20,10),(18,20),(19,13),(16,17),(16,14)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,11),(20,10),(18,20),(19,13),(16,17),(16,15)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,11),(20,10),(18,20),(19,14),(16,17),(16,12)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,11),(20,10),(18,20),(19,14),(16,17),(16,13)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,13),(20,12),(18,20),(19,10),(16,17),(16,14)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,13),(20,12),(18,20),(19,10),(16,17),(16,15)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,13),(20,12),(18,20),(19,14),(16,17),(16,10)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,13),(20,12),(18,20),(19,14),(16,17),(16,11)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(19,10),(16,17),(16,12)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(19,10),(16,17),(16,13)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(19,13),(16,17),(16,10)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(19,13),(16,17),(16,11)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,13),(19,12),(17,19),(20,11),(20,10),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,14),(19,10),(17,19),(20,13),(20,12),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,14),(19,11),(17,19),(20,13),(20,12),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,14),(19,12),(17,19),(20,11),(20,10),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,14),(19,13),(17,19),(20,11),(20,10),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,10),(17,19),(20,13),(20,12),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,13),(17,19),(20,11),(20,10),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(20,11),(20,10),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(20,12),(20,10),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(20,13),(20,10),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(20,13),(20,11),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(20,13),(20,12),(18,20)]⟩⟩,
+  ⟨3,4,⟨7,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,13),(22,10),(19,20),(19,14),(17,19),(18,11)]⟩⟩,
+  ⟨3,4,⟨7,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,13),(22,10),(19,20),(19,14),(17,19),(18,12)]⟩⟩,
+  ⟨1,5,⟨6,16,[(17,18),(18,19),(19,17),(20,13),(20,12),(18,20),(21,11),(21,10),(19,21),(16,17),(16,14)]⟩⟩,
+  ⟨1,5,⟨6,16,[(17,18),(18,19),(19,17),(20,13),(20,12),(18,20),(21,11),(21,10),(19,21),(16,17),(16,15)]⟩⟩,
+  ⟨1,5,⟨6,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(21,11),(21,10),(19,21),(16,17),(16,12)]⟩⟩,
+  ⟨1,5,⟨6,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(21,11),(21,10),(19,21),(16,17),(16,13)]⟩⟩,
+  ⟨1,5,⟨6,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(21,13),(21,12),(19,21),(16,17),(16,10)]⟩⟩,
+  ⟨1,5,⟨6,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(21,13),(21,12),(19,21),(16,17),(16,11)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,13),(22,10),(19,20),(19,15),(17,19),(23,11),(23,7),(18,23)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,13),(22,10),(19,20),(19,15),(17,19),(23,12),(23,1),(18,23)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,11),(23,10),(21,23),(22,13),(19,20),(19,14),(17,19),(18,12)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,11),(23,10),(21,23),(22,14),(19,20),(19,12),(17,19),(18,1)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,11),(23,10),(21,23),(22,14),(19,20),(19,13),(17,19),(18,15)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,13),(23,12),(21,23),(22,10),(19,20),(19,14),(17,19),(18,11)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,13),(23,12),(21,23),(22,14),(19,20),(19,10),(17,19),(18,15)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,13),(23,12),(21,23),(22,14),(19,20),(19,11),(17,19),(18,7)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,15),(23,14),(21,23),(22,10),(19,20),(19,13),(17,19),(18,11)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,15),(23,14),(21,23),(22,13),(19,20),(19,10),(17,19),(18,12)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,12),(18,15),(21,14),(21,11),(19,21),(20,10)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,12),(21,15),(21,13),(18,21),(19,14),(20,10)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,13),(18,14),(21,15),(21,10),(19,21),(20,11)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,13),(18,15),(21,14),(21,11),(19,21),(20,10)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,13),(21,14),(21,12),(18,21),(19,15),(20,10)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,13),(21,14),(21,12),(18,21),(19,15),(20,11)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,14),(18,10),(21,13),(21,11),(19,21),(20,12)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,14),(18,11),(21,12),(21,10),(19,21),(20,13)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,14),(18,12),(21,13),(21,11),(19,21),(20,10)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,14),(18,13),(21,12),(21,10),(19,21),(20,11)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,14),(21,15),(21,10),(18,21),(19,11),(20,12)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,14),(21,15),(21,10),(18,21),(19,11),(20,13)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,14),(21,15),(21,13),(18,21),(19,12),(20,10)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,14),(21,15),(21,13),(18,21),(19,12),(20,11)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,15),(18,11),(21,12),(21,1),(19,21),(20,13)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,15),(18,11),(21,12),(21,10),(19,21),(20,13)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,15),(18,12),(21,11),(21,7),(19,21),(20,10)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,15),(18,12),(21,13),(21,11),(19,21),(20,10)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,15),(21,14),(21,11),(18,21),(19,10),(20,13)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,15),(21,14),(21,12),(18,21),(19,13),(20,10)]⟩⟩,
+  ⟨5,5,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(21,22),(22,23),(23,21),(22,13),(23,10),(17,21),(18,14),(19,11),(20,12)]⟩⟩,
+  ⟨5,5,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(21,22),(22,23),(23,21),(22,13),(23,10),(17,21),(18,14),(19,12),(20,11)]⟩⟩]
+  | 80 => [
+  ⟨0,1,⟨0,1,[]⟩⟩,
+  ⟨0,1,⟨0,4,[]⟩⟩,
+  ⟨0,1,⟨0,7,[]⟩⟩,
+  ⟨0,1,⟨0,10,[]⟩⟩,
+  ⟨0,1,⟨0,11,[]⟩⟩,
+  ⟨0,1,⟨0,13,[]⟩⟩,
+  ⟨0,1,⟨0,14,[]⟩⟩,
+  ⟨0,1,⟨0,15,[]⟩⟩,
+  ⟨0,1,⟨0,16,[]⟩⟩,
+  ⟨1,2,⟨1,17,[(17,13),(17,11)]⟩⟩,
+  ⟨1,2,⟨1,17,[(17,14),(17,10)]⟩⟩,
+  ⟨1,2,⟨1,17,[(17,14),(17,13)]⟩⟩,
+  ⟨1,2,⟨1,17,[(17,15),(17,14)]⟩⟩,
+  ⟨1,2,⟨1,17,[(17,16),(17,13)]⟩⟩,
+  ⟨3,2,⟨3,17,[(17,18),(18,19),(19,17),(18,14),(19,13)]⟩⟩,
+  ⟨3,2,⟨3,17,[(17,18),(18,19),(19,17),(18,15),(19,14)]⟩⟩,
+  ⟨3,2,⟨3,17,[(17,18),(18,19),(19,17),(18,16),(19,13)]⟩⟩,
+  ⟨1,3,⟨4,17,[(18,19),(19,20),(20,18),(19,14),(20,13),(17,18),(17,15)]⟩⟩,
+  ⟨1,3,⟨4,17,[(18,19),(19,20),(20,18),(19,14),(20,13),(17,18),(17,16)]⟩⟩,
+  ⟨1,3,⟨4,17,[(18,19),(19,20),(20,18),(19,15),(20,14),(17,18),(17,13)]⟩⟩,
+  ⟨1,3,⟨4,17,[(18,19),(19,20),(20,18),(19,16),(20,13),(17,18),(17,14)]⟩⟩,
+  ⟨3,3,⟨4,17,[(17,18),(18,19),(19,17),(20,14),(20,13),(18,20),(19,15)]⟩⟩,
+  ⟨3,3,⟨4,17,[(17,18),(18,19),(19,17),(20,14),(20,13),(18,20),(19,16)]⟩⟩,
+  ⟨3,3,⟨4,17,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(19,13)]⟩⟩,
+  ⟨3,3,⟨4,17,[(17,18),(18,19),(19,17),(20,16),(20,13),(18,20),(19,14)]⟩⟩,
+  ⟨1,4,⟨7,17,[(18,19),(19,20),(20,18),(19,16),(20,13),(17,18),(21,22),(22,23),(23,21),(22,15),(23,14),(17,21)]⟩⟩,
+  ⟨1,4,⟨5,17,[(18,19),(19,20),(20,18),(21,15),(21,14),(19,21),(20,13),(17,18),(17,16)]⟩⟩,
+  ⟨1,4,⟨5,17,[(18,19),(19,20),(20,18),(21,16),(21,13),(19,21),(20,14),(17,18),(17,15)]⟩⟩,
+  ⟨3,4,⟨5,17,[(17,18),(18,19),(19,17),(20,16),(20,13),(18,20),(21,15),(21,14),(19,21)]⟩⟩,
+  ⟨3,4,⟨7,17,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,15),(23,14),(20,21),(20,13),(18,20),(19,11)]⟩⟩,
+  ⟨3,4,⟨7,17,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,15),(23,14),(20,21),(20,13),(18,20),(19,16)]⟩⟩,
+  ⟨3,4,⟨7,17,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,16),(23,13),(20,21),(20,14),(18,20),(19,10)]⟩⟩,
+  ⟨3,4,⟨7,17,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,16),(23,13),(20,21),(20,14),(18,20),(19,15)]⟩⟩,
+  ⟨5,4,⟨5,17,[(17,18),(18,19),(19,20),(20,21),(21,17),(18,14),(19,15),(20,16),(21,13)]⟩⟩,
+  ⟨5,4,⟨5,17,[(17,18),(18,19),(19,20),(20,21),(21,17),(18,14),(19,16),(20,15),(21,13)]⟩⟩,
+  ⟨5,4,⟨5,17,[(17,18),(18,19),(19,20),(20,21),(21,17),(18,15),(19,16),(20,13),(21,14)]⟩⟩,
+  ⟨5,4,⟨5,17,[(17,18),(18,19),(19,20),(20,21),(21,17),(18,15),(19,16),(20,14),(21,13)]⟩⟩,
+  ⟨5,4,⟨5,17,[(17,18),(18,19),(19,20),(20,21),(21,17),(18,16),(19,15),(20,13),(21,14)]⟩⟩,
+  ⟨5,4,⟨5,17,[(17,18),(18,19),(19,20),(20,21),(21,17),(18,16),(19,15),(20,14),(21,13)]⟩⟩]
+  | 81 => [
+  ⟨0,1,⟨0,1,[]⟩⟩,
+  ⟨0,1,⟨0,4,[]⟩⟩,
+  ⟨0,1,⟨0,7,[]⟩⟩,
+  ⟨0,1,⟨0,10,[]⟩⟩,
+  ⟨0,1,⟨0,12,[]⟩⟩,
+  ⟨0,1,⟨0,13,[]⟩⟩,
+  ⟨0,1,⟨0,14,[]⟩⟩,
+  ⟨0,1,⟨0,15,[]⟩⟩,
+  ⟨0,1,⟨0,16,[]⟩⟩,
+  ⟨1,2,⟨1,17,[(17,14),(17,13)]⟩⟩,
+  ⟨1,2,⟨1,17,[(17,15),(17,14)]⟩⟩,
+  ⟨1,2,⟨1,17,[(17,16),(17,1)]⟩⟩,
+  ⟨1,2,⟨1,17,[(17,16),(17,13)]⟩⟩,
+  ⟨1,2,⟨1,17,[(17,16),(17,15)]⟩⟩,
+  ⟨3,2,⟨3,17,[(17,18),(18,19),(19,17),(18,14),(19,13)]⟩⟩,
+  ⟨3,2,⟨3,17,[(17,18),(18,19),(19,17),(18,16),(19,1)]⟩⟩,
+  ⟨3,2,⟨3,17,[(17,18),(18,19),(19,17),(18,16),(19,13)]⟩⟩,
+  ⟨1,3,⟨4,17,[(18,19),(19,20),(20,18),(19,14),(20,13),(17,18),(17,15)]⟩⟩,
+  ⟨1,3,⟨4,17,[(18,19),(19,20),(20,18),(19,16),(20,13),(17,18),(17,15)]⟩⟩,
+  ⟨3,3,⟨4,17,[(17,18),(18,19),(19,17),(20,14),(20,13),(18,20),(19,15)]⟩⟩,
+  ⟨3,3,⟨4,17,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(19,13)]⟩⟩,
+  ⟨3,3,⟨4,17,[(17,18),(18,19),(19,17),(20,16),(20,13),(18,20),(19,15)]⟩⟩,
+  ⟨3,3,⟨4,17,[(17,18),(18,19),(19,17),(20,16),(20,15),(18,20),(19,13)]⟩⟩,
+  ⟨1,4,⟨5,17,[(18,19),(19,20),(20,18),(21,14),(21,13),(19,21),(20,15),(17,18),(17,16)]⟩⟩,
+  ⟨1,4,⟨5,17,[(18,19),(19,20),(20,18),(21,15),(21,14),(19,21),(20,13),(17,18),(17,16)]⟩⟩,
+  ⟨1,4,⟨5,17,[(18,19),(19,20),(20,18),(21,16),(21,13),(19,21),(20,15),(17,18),(17,14)]⟩⟩,
+  ⟨1,4,⟨5,17,[(18,19),(19,20),(20,18),(21,16),(21,15),(19,21),(20,13),(17,18),(17,14)]⟩⟩,
+  ⟨3,4,⟨5,17,[(17,18),(18,19),(19,17),(20,16),(20,13),(18,20),(21,15),(21,14),(19,21)]⟩⟩,
+  ⟨3,4,⟨5,17,[(17,18),(18,19),(19,17),(20,16),(20,15),(18,20),(21,14),(21,13),(19,21)]⟩⟩,
+  ⟨3,4,⟨7,17,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,14),(23,13),(20,21),(20,15),(18,20),(19,4)]⟩⟩,
+  ⟨3,4,⟨7,17,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,14),(23,13),(20,21),(20,15),(18,20),(19,16)]⟩⟩,
+  ⟨3,4,⟨7,17,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,16),(23,13),(20,21),(20,15),(18,20),(19,4)]⟩⟩,
+  ⟨3,4,⟨7,17,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,16),(23,13),(20,21),(20,15),(18,20),(19,14)]⟩⟩,
+  ⟨5,4,⟨5,17,[(17,18),(18,19),(19,20),(20,21),(21,17),(18,14),(19,16),(20,15),(21,13)]⟩⟩,
+  ⟨5,4,⟨5,17,[(17,18),(18,19),(19,20),(20,21),(21,17),(18,15),(19,13),(20,16),(21,14)]⟩⟩,
+  ⟨5,4,⟨5,17,[(17,18),(18,19),(19,20),(20,21),(21,17),(18,15),(19,14),(20,16),(21,13)]⟩⟩,
+  ⟨5,4,⟨5,17,[(17,18),(18,19),(19,20),(20,21),(21,17),(18,15),(19,16),(20,14),(21,13)]⟩⟩,
+  ⟨5,4,⟨5,17,[(17,18),(18,19),(19,20),(20,21),(21,17),(18,16),(19,14),(20,13),(21,15)]⟩⟩,
+  ⟨5,4,⟨5,17,[(17,18),(18,19),(19,20),(20,21),(21,17),(18,16),(19,14),(20,15),(21,13)]⟩⟩]
+  | 82 => [
+  ⟨0,1,⟨0,1,[]⟩⟩,
+  ⟨0,1,⟨0,4,[]⟩⟩,
+  ⟨0,1,⟨0,7,[]⟩⟩,
+  ⟨0,1,⟨0,10,[]⟩⟩,
+  ⟨0,1,⟨0,11,[]⟩⟩,
+  ⟨0,1,⟨0,12,[]⟩⟩,
+  ⟨0,1,⟨0,13,[]⟩⟩,
+  ⟨0,1,⟨0,14,[]⟩⟩,
+  ⟨0,1,⟨0,15,[]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,12),(16,11)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,13),(16,10)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,13),(16,11)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,13),(16,12)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,14),(16,7)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,14),(16,12)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,14),(16,13)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,15),(16,12)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,15),(16,13)]⟩⟩,
+  ⟨1,2,⟨1,16,[(16,15),(16,14)]⟩⟩,
+  ⟨3,2,⟨3,16,[(16,17),(17,18),(18,16),(17,13),(18,11)]⟩⟩,
+  ⟨3,2,⟨3,16,[(16,17),(17,18),(18,16),(17,14),(18,12)]⟩⟩,
+  ⟨3,2,⟨3,16,[(16,17),(17,18),(18,16),(17,15),(18,12)]⟩⟩,
+  ⟨3,2,⟨3,16,[(16,17),(17,18),(18,16),(17,15),(18,13)]⟩⟩,
+  ⟨1,3,⟨4,16,[(17,18),(18,19),(19,17),(18,13),(19,11),(16,17),(16,14)]⟩⟩,
+  ⟨1,3,⟨4,16,[(17,18),(18,19),(19,17),(18,13),(19,11),(16,17),(16,15)]⟩⟩,
+  ⟨1,3,⟨4,16,[(17,18),(18,19),(19,17),(18,14),(19,12),(16,17),(16,11)]⟩⟩,
+  ⟨1,3,⟨4,16,[(17,18),(18,19),(19,17),(18,15),(19,12),(16,17),(16,11)]⟩⟩,
+  ⟨1,3,⟨4,16,[(17,18),(18,19),(19,17),(18,15),(19,13),(16,17),(16,11)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,12),(19,11),(17,19),(18,14)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,12),(19,11),(17,19),(18,15)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,13),(19,11),(17,19),(18,14)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,13),(19,11),(17,19),(18,15)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,13),(19,12),(17,19),(18,11)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,13),(19,12),(17,19),(18,14)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,13),(19,12),(17,19),(18,15)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,14),(19,12),(17,19),(18,11)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,14),(19,13),(17,19),(18,11)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,15),(19,12),(17,19),(18,11)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,15),(19,13),(17,19),(18,11)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(18,11)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(18,12)]⟩⟩,
+  ⟨3,3,⟨4,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(18,13)]⟩⟩,
+  ⟨1,4,⟨7,16,[(17,18),(18,19),(19,17),(18,14),(19,12),(16,17),(20,21),(21,22),(22,20),(21,13),(22,11),(16,20)]⟩⟩,
+  ⟨1,4,⟨7,16,[(17,18),(18,19),(19,17),(18,15),(19,12),(16,17),(20,21),(21,22),(22,20),(21,13),(22,11),(16,20)]⟩⟩,
+  ⟨1,4,⟨7,16,[(17,18),(18,19),(19,17),(18,15),(19,13),(16,17),(20,21),(21,22),(22,20),(21,14),(22,12),(16,20)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,13),(20,12),(18,20),(19,11),(16,17),(16,14)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,13),(20,12),(18,20),(19,11),(16,17),(16,15)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,13),(20,12),(18,20),(19,14),(16,17),(16,11)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,13),(20,12),(18,20),(19,15),(16,17),(16,11)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(19,11),(16,17),(16,12)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(19,11),(16,17),(16,13)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(19,12),(16,17),(16,11)]⟩⟩,
+  ⟨1,4,⟨5,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(19,13),(16,17),(16,11)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(20,12),(20,11),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(20,13),(20,11),(18,20)]⟩⟩,
+  ⟨3,4,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(17,19),(20,13),(20,12),(18,20)]⟩⟩,
+  ⟨3,4,⟨7,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,13),(22,11),(19,20),(19,14),(17,19),(18,4)]⟩⟩,
+  ⟨3,4,⟨7,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,13),(22,11),(19,20),(19,14),(17,19),(18,12)]⟩⟩,
+  ⟨3,4,⟨7,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,13),(22,11),(19,20),(19,15),(17,19),(18,12)]⟩⟩,
+  ⟨3,4,⟨7,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,14),(22,12),(19,20),(19,11),(17,19),(18,13)]⟩⟩,
+  ⟨3,4,⟨7,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,14),(22,12),(19,20),(19,11),(17,19),(18,15)]⟩⟩,
+  ⟨3,4,⟨7,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,15),(22,12),(19,20),(19,11),(17,19),(18,13)]⟩⟩,
+  ⟨3,4,⟨7,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,15),(22,12),(19,20),(19,11),(17,19),(18,14)]⟩⟩,
+  ⟨3,4,⟨7,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,15),(22,13),(19,20),(19,11),(17,19),(18,12)]⟩⟩,
+  ⟨3,4,⟨7,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,15),(22,13),(19,20),(19,11),(17,19),(18,14)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(20,12),(20,11),(18,20),(19,14),(16,17),(21,22),(22,23),(23,21),(22,15),(23,13),(16,21)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(20,13),(20,11),(18,20),(19,14),(16,17),(21,22),(22,23),(23,21),(22,15),(23,12),(16,21)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(20,13),(20,11),(18,20),(19,15),(16,17),(21,22),(22,23),(23,21),(22,14),(23,12),(16,21)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(20,14),(20,12),(18,20),(19,11),(16,17),(21,22),(22,23),(23,21),(22,15),(23,13),(16,21)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(20,14),(20,13),(18,20),(19,11),(16,17),(21,22),(22,23),(23,21),(22,15),(23,12),(16,21)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(20,15),(20,13),(18,20),(19,11),(16,17),(21,22),(22,23),(23,21),(22,14),(23,12),(16,21)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(19,12),(16,17),(21,22),(22,23),(23,21),(22,13),(23,11),(16,21)]⟩⟩,
+  ⟨1,5,⟨6,16,[(17,18),(18,19),(19,17),(20,15),(20,14),(18,20),(21,13),(21,12),(19,21),(16,17),(16,11)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,13),(23,11),(20,21),(20,15),(18,20),(19,12),(16,17),(16,1)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,14),(23,12),(20,21),(20,11),(18,20),(19,13),(16,17),(16,15)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,14),(23,12),(20,21),(20,11),(18,20),(19,15),(16,17),(16,13)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,15),(23,12),(20,21),(20,11),(18,20),(19,13),(16,17),(16,14)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,15),(23,12),(20,21),(20,11),(18,20),(19,14),(16,17),(16,13)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,15),(23,13),(20,21),(20,11),(18,20),(19,12),(16,17),(16,14)]⟩⟩,
+  ⟨1,5,⟨8,16,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,15),(23,13),(20,21),(20,11),(18,20),(19,14),(16,17),(16,12)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,14),(22,12),(19,20),(19,11),(17,19),(23,15),(23,13),(18,23)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,15),(22,12),(19,20),(19,11),(17,19),(23,14),(23,7),(18,23)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,15),(22,12),(19,20),(19,11),(17,19),(23,14),(23,13),(18,23)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,15),(22,13),(19,20),(19,11),(17,19),(23,14),(23,7),(18,23)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,15),(22,13),(19,20),(19,11),(17,19),(23,14),(23,12),(18,23)]⟩⟩,
+  ⟨3,5,⟨10,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,14),(22,12),(19,20),(23,24),(24,25),(25,23),(24,13),(25,11),(19,23),(17,19),(18,10)]⟩⟩,
+  ⟨3,5,⟨10,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,14),(22,12),(19,20),(23,24),(24,25),(25,23),(24,13),(25,11),(19,23),(17,19),(18,15)]⟩⟩,
+  ⟨3,5,⟨10,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,15),(22,12),(19,20),(23,24),(24,25),(25,23),(24,13),(25,11),(19,23),(17,19),(18,14)]⟩⟩,
+  ⟨3,5,⟨10,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,15),(22,13),(19,20),(23,24),(24,25),(25,23),(24,14),(25,12),(19,23),(17,19),(18,1)]⟩⟩,
+  ⟨3,5,⟨10,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(21,15),(22,13),(19,20),(23,24),(24,25),(25,23),(24,14),(25,12),(19,23),(17,19),(18,11)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,13),(23,12),(21,23),(22,11),(19,20),(19,14),(17,19),(18,4)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,13),(23,12),(21,23),(22,14),(19,20),(19,11),(17,19),(18,15)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,13),(23,12),(21,23),(22,15),(19,20),(19,11),(17,19),(18,14)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,15),(23,14),(21,23),(22,11),(19,20),(19,13),(17,19),(18,10)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,15),(23,14),(21,23),(22,12),(19,20),(19,11),(17,19),(18,13)]⟩⟩,
+  ⟨3,5,⟨8,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,15),(23,14),(21,23),(22,13),(19,20),(19,11),(17,19),(18,12)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,12),(21,14),(21,13),(18,21),(19,15),(20,11)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,12),(21,15),(21,13),(18,21),(19,14),(20,11)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,13),(21,14),(21,12),(18,21),(19,15),(20,11)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,13),(21,15),(21,12),(18,21),(19,14),(20,11)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,14),(21,15),(21,12),(18,21),(19,13),(20,11)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,14),(21,15),(21,13),(18,21),(19,12),(20,11)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,15),(21,14),(21,12),(18,21),(19,13),(20,11)]⟩⟩,
+  ⟨5,5,⟨6,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(17,15),(21,14),(21,13),(18,21),(19,12),(20,11)]⟩⟩,
+  ⟨5,5,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(21,22),(22,23),(23,21),(22,14),(23,12),(17,21),(18,11),(19,7),(20,15)]⟩⟩,
+  ⟨5,5,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(21,22),(22,23),(23,21),(22,14),(23,12),(17,21),(18,11),(19,13),(20,15)]⟩⟩,
+  ⟨5,5,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(21,22),(22,23),(23,21),(22,14),(23,12),(17,21),(18,11),(19,15),(20,13)]⟩⟩,
+  ⟨5,5,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(21,22),(22,23),(23,21),(22,15),(23,12),(17,21),(18,11),(19,13),(20,14)]⟩⟩,
+  ⟨5,5,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(21,22),(22,23),(23,21),(22,15),(23,12),(17,21),(18,11),(19,14),(20,13)]⟩⟩,
+  ⟨5,5,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(21,22),(22,23),(23,21),(22,15),(23,13),(17,21),(18,11),(19,12),(20,14)]⟩⟩,
+  ⟨5,5,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,16),(21,22),(22,23),(23,21),(22,15),(23,13),(17,21),(18,11),(19,14),(20,12)]⟩⟩]
+  | _ => []
+
+def mainBook : ℕ → List Entry
+  | 79 => [
+  ⟨1,3,⟨1,16,[(16,14),(16,13),(16,10)]⟩⟩,
+  ⟨1,3,⟨1,16,[(16,15),(16,13),(16,10)]⟩⟩,
+  ⟨1,4,⟨4,16,[(17,18),(18,19),(19,17),(18,13),(19,10),(16,17),(16,15),(16,14)]⟩⟩,
+  ⟨3,5,⟨5,16,[(16,17),(17,18),(18,16),(19,13),(19,12),(16,19),(20,11),(20,10),(17,20),(18,14)]⟩⟩,
+  ⟨3,4,⟨4,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(16,19),(17,13),(18,10)]⟩⟩,
+  ⟨3,5,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(16,19),(20,11),(20,10),(17,20),(18,13)]⟩⟩,
+  ⟨3,5,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(16,19),(20,13),(20,12),(17,20),(18,10)]⟩⟩,
+  ⟨3,6,⟨6,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(16,19),(20,13),(20,12),(17,20),(21,11),(21,10),(18,21)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,12),(18,1),(19,15),(20,13),(21,14),(22,10)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,12),(18,15),(19,1),(20,13),(21,14),(22,10)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,14),(18,10),(19,13),(20,15),(21,1),(22,12)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,14),(18,10),(19,15),(20,13),(21,1),(22,12)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,14),(18,12),(19,1),(20,13),(21,15),(22,10)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,14),(18,12),(19,1),(20,15),(21,13),(22,10)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,14),(18,13),(19,1),(20,12),(21,15),(22,10)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,14),(18,13),(19,1),(20,15),(21,12),(22,10)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,15),(18,1),(19,12),(20,14),(21,13),(22,10)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,15),(18,1),(19,13),(20,14),(21,10),(22,12)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,15),(18,1),(19,13),(20,14),(21,12),(22,10)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,15),(18,10),(19,14),(20,13),(21,1),(22,12)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,15),(18,12),(19,1),(20,13),(21,14),(22,10)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,11),(23,7),(16,23),(17,15),(18,13),(19,1),(20,12),(21,14),(22,10)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,13),(18,14),(19,10),(20,7),(21,15),(22,11)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,13),(18,14),(19,10),(20,15),(21,7),(22,11)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,14),(18,10),(19,7),(20,11),(21,15),(22,13)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,14),(18,10),(19,7),(20,15),(21,11),(22,13)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,14),(18,11),(19,7),(20,10),(21,15),(22,13)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,14),(18,11),(19,7),(20,15),(21,10),(22,13)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,14),(18,13),(19,10),(20,15),(21,7),(22,11)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,14),(18,13),(19,15),(20,10),(21,7),(22,11)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,15),(18,7),(19,10),(20,14),(21,11),(22,13)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,15),(18,7),(19,10),(20,14),(21,13),(22,11)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,15),(18,7),(19,11),(20,14),(21,10),(22,13)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,15),(18,10),(19,7),(20,11),(21,14),(22,13)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,15),(18,11),(19,7),(20,10),(21,14),(22,13)]⟩⟩,
+  ⟨7,8,⟨8,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,12),(23,1),(16,23),(17,15),(18,13),(19,14),(20,10),(21,7),(22,11)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,11),(16,23),(17,12),(18,1),(19,15),(24,13),(24,11),(20,24),(21,10),(22,7)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,11),(16,23),(17,12),(18,1),(24,13),(24,11),(19,24),(20,15),(21,10),(22,7)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,11),(16,23),(17,15),(18,1),(19,12),(24,13),(24,11),(20,24),(21,10),(22,7)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,11),(16,23),(17,15),(18,1),(24,13),(24,11),(19,24),(20,12),(21,10),(22,7)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,12),(16,23),(17,11),(18,7),(19,15),(24,12),(24,10),(20,24),(21,13),(22,1)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,12),(16,23),(17,11),(18,7),(19,15),(24,14),(24,10),(20,24),(21,13),(22,1)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,12),(16,23),(17,11),(18,7),(24,12),(24,10),(19,24),(20,15),(21,13),(22,1)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,12),(16,23),(17,15),(18,7),(19,11),(24,12),(24,10),(20,24),(21,13),(22,1)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,12),(16,23),(17,15),(18,7),(19,11),(24,14),(24,10),(20,24),(21,13),(22,1)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,12),(16,23),(17,15),(18,7),(24,12),(24,10),(19,24),(20,11),(21,13),(22,1)]⟩⟩,
+  ⟨7,10,⟨10,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,12),(16,23),(17,15),(18,7),(24,12),(24,10),(19,24),(25,14),(25,11),(20,25),(21,13),(22,1)]⟩⟩,
+  ⟨7,10,⟨10,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,12),(16,23),(24,13),(24,11),(17,24),(18,1),(19,15),(25,14),(25,11),(20,25),(21,7),(22,10)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,13),(16,23),(17,11),(18,7),(19,15),(24,14),(24,10),(20,24),(21,12),(22,1)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,13),(16,23),(17,12),(18,1),(19,15),(24,14),(24,11),(20,24),(21,7),(22,10)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,13),(16,23),(17,15),(18,1),(19,12),(24,14),(24,10),(20,24),(21,7),(22,11)]⟩⟩,
+  ⟨7,9,⟨9,16,[(16,17),(17,18),(18,19),(19,20),(20,21),(21,22),(22,16),(23,14),(23,13),(16,23),(17,15),(18,1),(19,12),(24,14),(24,11),(20,24),(21,7),(22,10)]⟩⟩]
+  | 82 => [
+  ⟨1,4,⟨4,16,[(17,18),(18,19),(19,17),(18,13),(19,11),(16,17),(16,15),(16,14)]⟩⟩,
+  ⟨1,5,⟨7,16,[(17,18),(18,19),(19,17),(18,15),(19,13),(16,17),(20,21),(21,22),(22,20),(21,14),(22,12),(16,20),(16,11)]⟩⟩,
+  ⟨1,10,⟨18,16,[(17,18),(18,19),(19,17),(21,22),(22,23),(23,21),(22,15),(23,13),(20,21),(24,25),(25,26),(26,24),(25,14),(26,12),(20,24),(18,20),(19,1),(16,17),(27,28),(28,29),(29,27),(30,13),(30,11),(28,30),(29,14),(16,27),(31,32),(32,33),(33,31),(32,15),(33,12),(16,31)]⟩⟩,
+  ⟨3,4,⟨4,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(16,19),(17,13),(18,11)]⟩⟩,
+  ⟨3,5,⟨5,16,[(16,17),(17,18),(18,16),(19,15),(19,14),(16,19),(20,13),(20,12),(17,20),(18,11)]⟩⟩,
+  ⟨3,10,⟨18,16,[(16,17),(17,18),(18,16),(20,21),(21,22),(22,20),(23,13),(23,11),(21,23),(22,14),(19,20),(24,25),(25,26),(26,24),(25,15),(26,12),(19,24),(16,19),(28,29),(29,30),(30,28),(29,15),(30,13),(27,28),(31,32),(32,33),(33,31),(32,14),(33,12),(27,31),(17,27),(18,1)]⟩⟩]
+  | _ => []
+
+def child (k i : ℕ) := (book k).getD i blank
+
+def drawn (k q : ℕ) (center : Bool) (ids : List ℕ) :=
+  build (row k).length q center (ids.map (fun i => (child k i).form))
+
+def mass (k : ℕ) (ids : List ℕ) := (ids.map (fun i => (child k i).weight)).sum
+
+def result (k q : ℕ) (center : Bool) (ids : List ℕ) : Entry :=
+  ⟨q, mass k ids, drawn k q center ids⟩
+
+end Chroma.HighMark
+end
+
+/- DivideProjectDef -/
+section
+namespace Chroma.Divide
+open Oct.Fiber
+
+/-- A simultaneous translation on the whole good side. -/
+def Flat (n h : ℕ) (U : ℕ → Prop) : Prop :=
+  ∀ x, U x → ∀ b < 3, ∃ y, U y ∧
+    ∀ i < n, val y i = (val x i + b * val h i) % 3
+
+/-- At a Y root every singly occupied slot has two possible sums. -/
+def YLocal (n u : ℕ) (U : ℕ → Prop) : Prop :=
+  ∀ x, U x → ∀ i < n, val u i = 1 →
+    ∃ y, U y ∧ Fixed n u x y ∧ val y i ≠ val x i
+
+/-- At a Z root only one allowed single slot may point to the root's
+outside neighbour. An exception index at least n means no exception. -/
+def ZLocal (n u same : ℕ) (U : ℕ → Prop) : Prop :=
+  ∃ e, (e < n → same.testBit e = true) ∧ ∀ x, U x → ∀ i < n,
+    (val u i = 1 → i ≠ e → ∀ a < 3, ∃ y, U y ∧ Fixed n u x y ∧ val y i = a) ∧
+    (val u i = 2 → ∃ y, U y ∧ Fixed n u x y ∧ val y i ≠ val x i)
+
+def core (n M h : ℕ) : ℕ :=
+  if M = 0 ∨ h = 0 then M else
+  let s := M &&& BlockOrbit.pull n M h 0 1 1 n
+  if s = 0 then 0 else s &&& BlockOrbit.pull n M h 0 1 2 n
+
+namespace Image
+
+def fill (w X : ℕ) : ℕ := X ||| (X <<< w) ||| (X <<< (2*w))
+
+def spread (n i X : ℕ) : ℕ :=
+  let w := 3^i
+  fill w ((X ||| (X >>> w) ||| (X >>> (2*w))) &&& zerosAt i n)
+
+def blur (n T u i : ℕ) : ℕ → ℕ
+  | 0 => T
+  | k+1 =>
+    let S := blur n T u i k
+    if k = i ∨ val u k = 0 then S else spread n k S
+
+def line (n T u i : ℕ) (all : Bool) : ℕ :=
+  let A := blur n T u i n
+  let w := 3^i
+  let B := A >>> w
+  let C := A >>> (2*w)
+  fill w ((if all then A &&& B &&& C else (A &&& B) ||| ((A ||| B) &&& C)) &&& zerosAt i n)
+
+/-- At the start of each step X still needs no exception, while Y
+has already used one in the positions processed so far. -/
+def test (n T u m same : ℕ) : ℕ → ℕ → ℕ → Bool
+  | 0, X, Y => X != 0 || Y != 0
+  | i+1, X, Y =>
+    if X = 0 ∧ Y = 0 then false else
+    let d := val u i
+    if d = 0 ∨ (m = 0 ∧ d = 2) then test n T u m same i X Y else
+    let P := line n T u i (m == 1 && d == 1)
+    let extra := if m == 1 && d == 1 && same.testBit i then X else 0
+    test n T u m same i (X &&& P) ((Y &&& P) ||| extra)
+
+end Image
+
+/-- Modes 0,1,2,3 are Y,Z,T,H. At a crossing H root h is set to zero. -/
+def viable (n M u h m same : ℕ) : Bool :=
+  let T := core n M h
+  if T = 0 then false else
+  if m < 2 then Image.test n T u m same n T 0
+  else if m = 3 ∧ h = 0 then projection n T u != 0 else true
+
+end Chroma.Divide
+end
+
+/- DivideAttachDef -/
+section
+namespace Chroma.Divide.Draw
+open Finset Oct
+
+/-- Labelled models and their missing incidence slots. A vertex occurs
+once per missing edge. -/
+def shape : ℕ → Table
+  | 0 => [[]]
+  | 1 => [[1,2],[0,2],[0,1]]
+  | 2 => [[3],[2,3],[1,3],[0,1,2]]
+  | 3 => [[1,2],[0,3],[0,4],[1,4],[2,3]]
+  | 4 => [[1,5],[0,5],[3,6],[2,6],[5,6],[0,1,4],[2,3,4]]
+  | 5 => [[3],[4],[3,4],[0,2,4],[1,2,3]]
+  | 6 => [[1,2],[0,3],[0,6],[1,6],[5,7],[4,7],[2,3,7],[4,5,6]]
+  | 7 => [[1,6],[0,6],[3,7],[2,7],[5,8],[4,8],[0,1,9],[2,3,9],[4,5,9],[6,7,8]]
+  | 8 => [[3],[4],[5],[0,4,5],[1,3,5],[2,3,4]]
+  | 9 => [[5],[2,3],[1,4],[1,5],[2,5],[0,3,4]]
+  | 10 => [[5],[2,6],[1,6],[5,7],[6,7],[0,3,7],[1,2,4],[3,4,5]]
+  | 11 => [[1,2],[0,3],[0,4],[1,5],[2,6],[3,6],[4,5]]
+  | 12 => [[1,2],[0,3],[0,7],[1,7],[5,8],[4,8],[7,8],[2,3,6],[4,5,6]]
+  | 13 => [[1,2],[0,9],[0,10],[4,7],[3,7],[6,8],[5,8],[3,4,9],[5,6,10],[1,7,10],[2,8,9]]
+  | 14 => [[1,7],[0,7],[3,8],[2,8],[5,9],[4,10],[9,10],[0,1,9],[2,3,10],[4,6,7],[5,6,8]]
+  | 15 => [[1,7],[0,7],[3,8],[2,8],[7,9],[8,10],[9,10],[0,1,4],[2,3,5],[4,6,10],[5,6,9]]
+  | 16 => [[5],[6],[3,4],[2,5],[2,6],[0,3,6],[1,4,5]]
+  | 17 => [[5],[6],[3,5],[2,6],[5,6],[0,2,4],[1,3,4]]
+  | 18 => [[5],[6],[3,7],[2,7],[7,8],[0,6,8],[1,5,8],[2,3,4],[4,5,6]]
+  | 19 => [[5],[6],[5,7],[6,8],[7,8],[0,2,7],[1,3,8],[2,4,5],[3,4,6]]
+  | 20 => [[6],[2,3],[1,4],[1,7],[2,7],[6,8],[0,5,8],[3,4,8],[5,6,7]]
+  | 21 => [[6],[2,3],[1,6],[1,8],[5,7],[4,7],[0,2,8],[4,5,8],[3,6,7]]
+  | 22 => [[6],[2,6],[1,8],[4,7],[3,7],[6,8],[0,1,5],[3,4,8],[2,5,7]]
+  | 23 => [[6],[2,7],[1,7],[4,8],[3,8],[6,9],[0,5,9],[1,2,10],[3,4,10],[5,6,10],[7,8,9]]
+  | 24 => [[1,2],[0,3],[0,4],[1,5],[2,8],[3,8],[7,9],[6,9],[4,5,9],[6,7,8]]
+  | 25 => [[1,2],[0,3],[0,8],[1,8],[5,9],[4,9],[7,10],[6,10],[2,3,11],[4,5,11],[6,7,11],[8,9,10]]
+  | 26 => [[1,2],[0,3],[0,9],[1,9],[5,8],[4,8],[8,10],[10,11],[4,5,6],[2,3,11],[6,7,11],[7,9,10]]
+  | 27 => [[1,2],[0,10],[0,11],[4,8],[3,8],[6,9],[5,9],[8,10],[3,4,7],[5,6,11],[1,7,11],[2,9,10]]
+  | 28 => [[1,4],[0,5],[3,6],[2,7],[0,8],[1,8],[2,9],[3,9],[4,5,9],[6,7,8]]
+  | 29 => [[1,8],[0,8],[3,9],[2,9],[5,10],[4,10],[7,11],[6,12],[0,1,11],[2,3,12],[4,5,13],[6,8,13],[7,9,13],[10,11,12]]
+  | 30 => [[1,8],[0,8],[3,9],[2,9],[5,10],[4,10],[8,11],[11,12],[0,1,6],[2,3,13],[4,5,13],[6,7,12],[7,11,13],[9,10,12]]
+  | 31 => [[1,8],[0,8],[3,9],[2,9],[5,10],[4,10],[11,12],[11,13],[0,1,11],[2,3,12],[4,5,13],[6,7,8],[6,9,13],[7,10,12]]
+  | 32 => [[1,8],[0,8],[3,9],[2,11],[5,10],[4,10],[8,9],[9,11],[0,1,6],[2,6,7],[4,5,11],[3,7,10]]
+  | 33 => [[5],[6],[7],[4,5],[3,6],[0,3,7],[1,4,7],[2,5,6]]
+  | 34 => [[5],[6],[7],[5,6],[5,7],[0,3,4],[1,3,7],[2,4,6]]
+  | 35 => [[5],[6],[7],[5,8],[8,9],[0,3,8],[1,7,9],[2,6,9],[3,4,5],[4,6,7]]
+  | 36 => [[6],[7],[3,4],[2,5],[2,8],[3,8],[0,7,9],[1,6,9],[4,5,9],[6,7,8]]
+  | 37 => [[6],[7],[3,4],[2,6],[2,8],[7,9],[0,3,8],[1,5,9],[4,6,9],[5,7,8]]
+  | 38 => [[6],[7],[3,6],[2,7],[5,8],[4,8],[0,2,9],[1,3,9],[4,5,9],[6,7,8]]
+  | 39 => [[6],[7],[3,6],[2,8],[6,8],[7,9],[0,2,4],[1,5,9],[3,4,9],[5,7,8]]
+  | 40 => [[6],[7],[3,8],[2,8],[5,9],[4,9],[0,7,10],[1,6,10],[2,3,11],[4,5,11],[6,7,11],[8,9,10]]
+  | 41 => [[6],[7],[3,8],[2,8],[6,7],[6,9],[0,4,5],[1,4,9],[2,3,9],[5,7,8]]
+  | 42 => [[6],[7],[3,8],[2,8],[6,9],[7,9],[0,4,7],[1,5,6],[2,3,9],[4,5,8]]
+  | 43 => [[6],[7],[3,8],[2,8],[6,9],[7,10],[0,4,9],[1,5,10],[2,3,11],[4,6,11],[5,7,11],[8,9,10]]
+  | 44 => [[6],[7],[5,6],[4,8],[3,8],[2,9],[0,2,7],[1,6,9],[3,4,9],[5,7,8]]
+  | 45 => [[7],[2,3],[1,4],[1,5],[2,6],[3,7],[4,7],[0,5,6]]
+  | 46 => [[7],[2,3],[1,4],[1,8],[2,8],[7,9],[8,9],[0,5,9],[3,4,6],[5,6,7]]
+  | 47 => [[7],[2,3],[1,7],[1,9],[5,8],[4,8],[8,9],[0,2,9],[4,5,6],[3,6,7]]
+  | 48 => [[7],[2,3],[1,9],[1,10],[5,8],[4,8],[7,11],[0,6,11],[4,5,9],[2,8,10],[3,9,11],[6,7,10]]
+  | 49 => [[7],[2,7],[1,9],[4,8],[3,8],[7,9],[8,9],[0,1,5],[3,4,6],[2,5,6]]
+  | 50 => [[7],[2,8],[1,8],[4,9],[3,9],[6,10],[5,11],[0,10,11],[1,2,10],[3,4,11],[5,7,8],[6,7,9]]
+  | 51 => [[7],[2,8],[1,8],[4,9],[3,9],[7,10],[7,11],[0,5,6],[1,2,10],[3,4,11],[5,8,11],[6,9,10]]
+  | 52 => [[7],[2,8],[1,8],[4,9],[3,9],[7,10],[10,11],[0,5,11],[1,2,10],[3,4,11],[5,6,8],[6,7,9]]
+  | 53 => [[7],[2,8],[1,8],[4,9],[3,9],[8,10],[9,11],[0,10,11],[1,2,5],[3,4,6],[5,7,11],[6,7,10]]
+  | 54 => [[7],[2,8],[1,8],[4,9],[3,10],[7,11],[9,10],[0,5,11],[1,2,9],[3,6,8],[4,6,11],[5,7,10]]
+  | 55 => [[7],[2,8],[1,8],[7,9],[8,10],[9,11],[10,11],[0,3,9],[1,2,4],[3,5,7],[4,6,11],[5,6,10]]
+  | 56 => [[7],[6,7],[3,8],[2,8],[5,9],[4,9],[1,10],[0,1,11],[2,3,10],[4,5,11],[6,8,11],[7,9,10]]
+  | _ => []
+
+def ports : ℕ → List ℕ
+  | 0 => [0,0,0]
+  | 1 => [0,1,2]
+  | 2 => [0,0,1,2]
+  | 3 => [0,1,2,3,4]
+  | 4 => [0,1,2,3,4]
+  | 5 => [0,0,1,1,2]
+  | 6 => [0,1,2,3,4,5]
+  | 7 => [0,1,2,3,4,5]
+  | 8 => [0,0,1,1,2,2]
+  | 9 => [0,0,1,2,3,4]
+  | 10 => [0,0,1,2,3,4]
+  | 11 => [0,1,2,3,4,5,6]
+  | 12 => [0,1,2,3,4,5,6]
+  | 13 => [0,1,2,3,4,5,6]
+  | 14 => [0,1,2,3,4,5,6]
+  | 15 => [0,1,2,3,4,5,6]
+  | 16 => [0,0,1,1,2,3,4]
+  | 17 => [0,0,1,1,2,3,4]
+  | 18 => [0,0,1,1,2,3,4]
+  | 19 => [0,0,1,1,2,3,4]
+  | 20 => [0,0,1,2,3,4,5]
+  | 21 => [0,0,1,2,3,4,5]
+  | 22 => [0,0,1,2,3,4,5]
+  | 23 => [0,0,1,2,3,4,5]
+  | 24 => [0,1,2,3,4,5,6,7]
+  | 25 => [0,1,2,3,4,5,6,7]
+  | 26 => [0,1,2,3,4,5,6,7]
+  | 27 => [0,1,2,3,4,5,6,7]
+  | 28 => [0,1,2,3,4,5,6,7]
+  | 29 => [0,1,2,3,4,5,6,7]
+  | 30 => [0,1,2,3,4,5,6,7]
+  | 31 => [0,1,2,3,4,5,6,7]
+  | 32 => [0,1,2,3,4,5,6,7]
+  | 33 => [0,0,1,1,2,2,3,4]
+  | 34 => [0,0,1,1,2,2,3,4]
+  | 35 => [0,0,1,1,2,2,3,4]
+  | 36 => [0,0,1,1,2,3,4,5]
+  | 37 => [0,0,1,1,2,3,4,5]
+  | 38 => [0,0,1,1,2,3,4,5]
+  | 39 => [0,0,1,1,2,3,4,5]
+  | 40 => [0,0,1,1,2,3,4,5]
+  | 41 => [0,0,1,1,2,3,4,5]
+  | 42 => [0,0,1,1,2,3,4,5]
+  | 43 => [0,0,1,1,2,3,4,5]
+  | 44 => [0,0,1,1,2,3,4,5]
+  | 45 => [0,0,1,2,3,4,5,6]
+  | 46 => [0,0,1,2,3,4,5,6]
+  | 47 => [0,0,1,2,3,4,5,6]
+  | 48 => [0,0,1,2,3,4,5,6]
+  | 49 => [0,0,1,2,3,4,5,6]
+  | 50 => [0,0,1,2,3,4,5,6]
+  | 51 => [0,0,1,2,3,4,5,6]
+  | 52 => [0,0,1,2,3,4,5,6]
+  | 53 => [0,0,1,2,3,4,5,6]
+  | 54 => [0,0,1,2,3,4,5,6]
+  | 55 => [0,0,1,2,3,4,5,6]
+  | 56 => [0,0,1,2,3,4,5,6]
+  | _ => []
+
+
+def links (k s : ℕ) (I : List ℕ) : List (ℕ × ℕ) :=
+  (I.map fun i => (pins (sheet k).rows).getD i 0).zip (ports s)
+
+def rows (k s : ℕ) (I : List ℕ) : Table :=
+  joinRows (sheet k).rows (shape s) (links k s I)
+
+/-- Slot numbers refer to the full list of pins of the given sheet. -/
+structure Wiring {V : Type} [DecidableEq V] (G : Frame V) (k : ℕ)
+    (f : ℕ → V) (A : Finset V) (s : ℕ) (I : List ℕ) : Prop where
+  sid : s < 57
+  size : (ports s).length = G.cross A
+  len : I.length = (ports s).length
+  valid : ∀ i ∈ I, i < (pins (sheet k).rows).length
+  count : ∀ i < (pins (sheet k).rows).length,
+    I.count i = take G f A ((pins (sheet k).rows).getD i 0)
+  ordered : ∀ a b, a < b → b < I.length →
+    (ports s).getD a 0 = (ports s).getD b 0 → I.getD a 0 < I.getD b 0
+  graph : ∃ v, (G.restrict A).Models (shape s) v ∧
+    ∀ a < I.length,
+      f ((pins (sheet k).rows).getD (I.getD a 0) 0) ∈ G.nb (v ((ports s).getD a 0))
+
+end Chroma.Divide.Draw
+end
+
+/- HighResult -/
+section
+namespace Chroma.HighMark
+open Finset Oct Divide
+variable {V : Type} [DecidableEq V]
+
+def Result (G : Frame V) (k : ℕ) (S : Finset V) (f : ℕ → V) (B : Finset V) : Prop :=
+  ∃ e ∈ mainBook k, e.weight = G.cross B ∧
+    ∃ g, (G.restrict (S ∪ B)).Models (grid k e.form) g ∧ ∀ i < (row k).length, g i = f i
+
+def Solved (G : Frame V) (k : ℕ) (S : Finset V) (f : ℕ → V) : Prop :=
+  ∀ B, Site G k S f B → Result G k S f B
+
+end Chroma.HighMark
+end
+
+/- HighWindow -/
+section
+namespace Chroma.HighMark
+
+def slotN (q : ℕ) := if q = 1 then 3 else q
+
+def shift (q j : ℕ) (rev : Bool) (i : ℕ) :=
+  if rev then (j + slotN q - i) % slotN q else (j + i) % slotN q
+
+def FitsSlots (q : ℕ) (center : Bool) (ids : List ℕ) (ps : List (ℕ × ℕ)) :=
+  (ps.map Prod.fst).Nodup ∧ ∃ j < slotN q, ∃ rev : Bool, ∀ e ∈ ps,
+    e.1 < slotN q ∧ ∃ i < ids.length,
+      shift q j rev e.1 = i + (if center then 0 else 1) ∧ ids.getD i 0 = e.2
+
+def crop (k q : ℕ) (ps : List (ℕ × ℕ)) :=
+  ps.foldl (fun t e => put (row k).length t (if q = 1 then 0 else e.1) (child k e.2).form)
+    (start (row k).length q)
+
+def CleanSlots (k q : ℕ) (center : Bool) (ids : List ℕ) : Prop :=
+  ∀ ps, FitsSlots q center ids ps → clear k (crop k q ps)
+
+end Chroma.HighMark
+end
