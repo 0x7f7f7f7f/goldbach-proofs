@@ -1,0 +1,34 @@
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Chunk2677At2220527
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Chunk2677At2420527
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Chunk2677At2620527
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Chunk2677At2820527
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Chunk2677At3020527
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Chunk2677At3220527
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Chunk2677At3420527
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Chunk2677At3620527
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Chunk2677At3820527
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Chunk2677At4020527
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Chunk2677At4220527
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Chunk2677At4420527
+import Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527.Slice
+
+namespace Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527
+
+open Conjectures.OddPerfect.ZelinskyZ12Tail353Middle
+set_option maxHeartbeats 180000000 in
+set_option maxRecDepth 16384 in
+theorem segment : WideRows.Chain 193185792 64395235 2220527 4441527 :=
+  (WideRows.Chain.join (WideRows.Chain.join (WideRows.Chain.join chain2677at2220527
+ (WideRows.Chain.join chain2677at2420527
+ chain2677at2620527))
+ (WideRows.Chain.join chain2677at2820527
+ (WideRows.Chain.join chain2677at3020527
+ chain2677at3220527)))
+ (WideRows.Chain.join (WideRows.Chain.join chain2677at3420527
+ (WideRows.Chain.join chain2677at3620527
+ chain2677at3820527))
+ (WideRows.Chain.join chain2677at4020527
+ (WideRows.Chain.join chain2677at4220527
+ chain2677at4420527))))
+
+end Conjectures.OddPerfect.ZelinskyZ12Tail283Part2674Part2678Lower4441527
