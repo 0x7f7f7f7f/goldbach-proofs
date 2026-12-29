@@ -1,0 +1,2143 @@
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Finset.Max
+import Mathlib.Data.Finset.Powerset
+import Mathlib.Tactic.Abel
+import Mathlib.Data.Finset.Union
+import Mathlib.Data.Fintype.Card
+import Mathlib.Algebra.Group.Prod
+import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Data.Finset.Prod
+import Mathlib.Tactic.Linarith
+import Mathlib.Data.Int.Interval
+import Mathlib.Data.Finset.Sigma
+import Mathlib.Tactic.Ring
+import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Data.ZMod.Basic
+
+section
+open Finset
+open scoped Classical
+
+namespace QuotaMoves
+
+variable {ι G : Type*} [AddCommGroup G] {s t : Finset ι}
+variable {p : ι → G} {g : ι → ℤ} {i : ι}
+
+structure Atom (p : ι → G) (s : Finset ι) : Prop where
+  nonempty : s.Nonempty
+  zero : ∑ i ∈ s, p i = 0
+  least : ∀ t ⊆ s, t.Nonempty → (∑ i ∈ t, p i) = 0 → t = s
+
+theorem smaller (h : t ⊆ s) (e : t.Nonempty) : (s \ t).card < s.card := by
+  rw [card_sdiff_of_subset h]
+  have a := card_le_card h
+  have b := card_pos.mpr e
+  omega
+
+theorem remove_zero (h : t ⊆ s) (a : ∑ i ∈ s, p i = 0) (b : ∑ i ∈ t, p i = 0) :
+    ∑ i ∈ s \ t, p i = 0 := by
+  simpa only [a,b,add_zero] using (sum_sdiff (f := p) h)
+
+theorem marked (z : ∑ j ∈ s, p j = 0) (hi : i ∈ s) :
+    ∃ t ⊆ s, i ∈ t ∧ Atom p t := by
+  let F := s.powerset.filter fun u => i ∈ u ∧ (∑ j ∈ u, p j) = 0
+  have mem : ∀ u, u ∈ F ↔ u ⊆ s ∧ i ∈ u ∧ (∑ j ∈ u, p j) = 0 := by
+    intro u
+    simp only [F,mem_filter,mem_powerset]
+  obtain ⟨u,hu,small⟩ := exists_min_image F Finset.card
+    ⟨s,(mem s).mpr ⟨Subset.rfl,hi,z⟩⟩
+  obtain ⟨h,atI,zu⟩ := (mem u).mp hu
+  refine ⟨u,h,atI,⟨i,atI⟩,zu,?_⟩
+  intro v hv ne zv
+  by_cases inside : i ∈ v
+  · exact eq_of_subset_of_card_le hv (small _ ((mem v).mpr ⟨hv.trans h,inside,zv⟩))
+  · have hs := small _ ((mem (u \ v)).mpr
+      ⟨sdiff_subset.trans h,mem_sdiff.mpr ⟨atI,inside⟩,remove_zero hv zu zv⟩)
+    exact ((smaller hv ne).not_ge hs).elim
+
+theorem profitable (z : ∑ j ∈ s, p j = 0) (pos : 0 < ∑ j ∈ s, g j) :
+    ∃ t ⊆ s, Atom p t ∧ 0 < ∑ j ∈ t, g j := by
+  let F := s.powerset.filter fun u => (∑ j ∈ u, p j) = 0 ∧ 0 < ∑ j ∈ u, g j
+  have mem : ∀ u, u ∈ F ↔ u ⊆ s ∧ (∑ j ∈ u, p j) = 0 ∧ 0 < ∑ j ∈ u, g j := by
+    intro u
+    simp only [F,mem_filter,mem_powerset]
+  obtain ⟨u,hu,small⟩ := exists_min_image F Finset.card
+    ⟨s,(mem s).mpr ⟨Subset.rfl,z,pos⟩⟩
+  obtain ⟨h,zu,hg⟩ := (mem u).mp hu
+  have ne : u.Nonempty := by
+    rcases u.eq_empty_or_nonempty with e|e
+    · simp [e] at hg
+    · exact e
+  refine ⟨u,h,⟨ne,zu,?_⟩,hg⟩
+  intro v hv nv zv
+  by_cases good : 0 < ∑ j ∈ v, g j
+  · exact eq_of_subset_of_card_le hv (small _ ((mem v).mpr ⟨hv.trans h,zv,good⟩))
+  · have add := sum_sdiff (f := g) hv
+    have hs := small _ ((mem (u \ v)).mpr
+      ⟨sdiff_subset.trans h,remove_zero hv zu zv,by omega⟩)
+    exact ((smaller hv nv).not_ge hs).elim
+
+end QuotaMoves
+end
+
+section
+open Finset
+open scoped Classical
+
+namespace QuotaMoves
+
+noncomputable section
+
+variable {ι G H : Type*} [AddCommGroup G] [AddCommGroup H]
+variable {s : Finset ι} {p : ι → G} {q : ι → H} {B D : Finset (Finset ι)}
+
+theorem sum_pairs (s : Finset ι) (p : ι → G) (q : ι → H) :
+    (∑ i ∈ s, (p i,q i)) = (∑ i ∈ s, p i, ∑ i ∈ s, q i) := by
+  induction s using Finset.induction_on with
+  | empty => simp only [sum_empty]; rfl
+  | @insert i t hi ih => rw [sum_insert hi,sum_insert hi,sum_insert hi,ih,Prod.mk_add_mk]
+
+theorem pair_zero (s : Finset ι) (p : ι → G) (q : ι → H) :
+    ((∑ i ∈ s, (p i,q i)) = 0 ↔ (∑ i ∈ s, p i) = 0 ∧ (∑ i ∈ s, q i) = 0) := by
+  rw [sum_pairs,Prod.ext_iff]
+  rfl
+
+structure Packets (p : ι → G) (s : Finset ι) (B : Finset (Finset ι)) : Prop where
+  cover : B.biUnion id = s
+  separate : (B : Set (Finset ι)).PairwiseDisjoint id
+  small : ∀ t ∈ B, Atom p t
+
+theorem Packets.sub (b : Packets p s B) {t : Finset ι} (h : t ∈ B) : t ⊆ s := by
+  rw [← b.cover]
+  exact subset_biUnion_of_mem id h
+
+theorem packets (z : ∑ i ∈ s, p i = 0) : ∃ B, Packets p s B := by
+  induction e : s.card using Nat.strong_induction_on generalizing s with
+  | ind n ih =>
+    rcases s.eq_empty_or_nonempty with empty|⟨i,hi⟩
+    · subst s
+      exact ⟨∅,by simp,by simp,by simp⟩
+    obtain ⟨t,sub,_,a⟩ := marked z hi
+    obtain ⟨B,b⟩ := ih _ ((smaller sub a.nonempty).trans_eq e) (remove_zero sub z a.zero) rfl
+    refine ⟨insert t B,?_,?_,?_⟩
+    · rw [biUnion_insert,b.cover,id_eq,union_comm,sdiff_union_of_subset sub]
+    · intro u hu v hv d
+      rcases mem_insert.mp hu with rfl|x <;> rcases mem_insert.mp hv with rfl|y
+      · exact (d rfl).elim
+      · exact disjoint_of_subset_right (b.sub y) disjoint_sdiff
+      · exact disjoint_of_subset_left (b.sub x) sdiff_disjoint
+      · exact b.separate x y d
+    · intro u hu
+      rcases mem_insert.mp hu with rfl|h
+      · exact a
+      · exact b.small u h
+
+theorem Packets.sum (b : Packets p s B) (q : ι → H) :
+    (∑ t ∈ B, ∑ i ∈ t, q i) = ∑ i ∈ s, q i := by
+  rw [← b.cover]
+  exact (sum_biUnion (f := q) b.separate).symm
+
+theorem Packets.labels (b : Packets p s B) (a : Atom (fun i => (p i,q i)) s) :
+    Atom (fun t : Finset ι => ∑ i ∈ t, q i) B := by
+  obtain ⟨i,hi⟩ := a.nonempty
+  rw [← b.cover] at hi
+  obtain ⟨u,hu,_⟩ := mem_biUnion.mp hi
+  refine ⟨⟨u,hu⟩,?_,?_⟩
+  · rw [b.sum]
+    exact ((pair_zero s p q).mp a.zero).2
+  intro D sub ne z
+  have sep : (D : Set (Finset ι)).PairwiseDisjoint id :=
+    Set.Pairwise.mono (coe_subset.mpr sub) b.separate
+  have small : D.biUnion id ⊆ s := biUnion_subset.mpr fun t ht => b.sub (sub ht)
+  obtain ⟨t,ht⟩ := ne
+  have hit := (b.small t (sub ht)).nonempty
+  have full : D.biUnion id = s := by
+    apply a.least _ small (hit.mono (subset_biUnion_of_mem id ht))
+    apply (pair_zero _ _ _).mpr
+    rw [sum_biUnion sep,sum_biUnion sep]
+    exact ⟨sum_eq_zero fun w hw => (b.small w (sub hw)).zero,z⟩
+  apply Subset.antisymm sub
+  intro w hw
+  obtain ⟨j,hj⟩ := (b.small w hw).nonempty
+  have mem : j ∈ D.biUnion id := full.symm ▸ b.sub hw hj
+  obtain ⟨v,hv,jv⟩ := mem_biUnion.mp mem
+  have same : w = v := by
+    by_contra d
+    exact disjoint_left.mp (b.separate hw (sub hv) d) hj jv
+  exact same.symm ▸ hv
+
+theorem Atom.multiply {g : ι → ℤ} {r : ℕ} {w : ℤ}
+    (a : Atom (fun i => (p i,q i)) s)
+    (labels : ∀ (B : Finset (Finset ι)) (f : Finset ι → H), Atom f B → B.card ≤ r)
+    (pos : 0 ≤ w) (bound : ∀ t ⊆ s, Atom p t → (∑ i ∈ t, g i) ≤ w) :
+    (∑ i ∈ s, g i) ≤ (r : ℤ)*w := by
+  obtain ⟨B,b⟩ := packets ((pair_zero s p q).mp a.zero).1
+  have limit := labels _ _ (b.labels a)
+  calc
+    _ = ∑ t ∈ B, ∑ i ∈ t, g i := (b.sum g).symm
+    _ ≤ ∑ _t ∈ B, w := sum_le_sum fun t ht => bound t (b.sub ht) (b.small t ht)
+    _ = (B.card : ℤ)*w := by simp
+    _ ≤ _ := mul_le_mul_of_nonneg_right (by omega) pos
+
+end
+
+end QuotaMoves
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι G : Type*} [AddCommGroup G] {s : Finset ι} {F : ι → Finset ι}
+
+structure Before (s : Finset ι) (F : ι → Finset ι) : Prop where
+  sub : ∀ i ∈ s, F i ⊆ s
+  miss : ∀ i ∈ s, i ∉ F i
+  chain : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → insert i (F i) ⊆ F j ∨ insert j (F j) ⊆ F i
+
+theorem before_exists (s : Finset ι) : ∃ F, Before s F := by
+  induction s using Finset.induction_on with
+  | empty => exact ⟨fun _ => ∅,by constructor <;> simp⟩
+  | @insert a s ha ih =>
+    obtain ⟨F,q⟩ := ih
+    have d : ∀ i ∈ s, i ≠ a := fun i hi e => ha (e ▸ hi)
+    refine ⟨fun i => if i = a then s else F i,?_,?_,?_⟩
+    · intro i hi
+      rcases mem_insert.mp hi with rfl|h
+      · simp
+      · rw [ite_eq_right (d i h)]
+        exact (q.sub i h).trans (subset_insert _ _)
+    · intro i hi
+      rcases mem_insert.mp hi with rfl|h
+      · simpa using ha
+      · rw [ite_eq_right (d i h)]
+        exact q.miss i h
+    · intro i hi j hj e
+      rcases mem_insert.mp hi with rfl|h <;> rcases mem_insert.mp hj with rfl|k
+      · exact (e rfl).elim
+      · right
+        rw [ite_eq_right (d j k),ite_eq_left rfl]
+        exact insert_subset k (q.sub j k)
+      · left
+        rw [ite_eq_right (d i h),ite_eq_left rfl]
+        exact insert_subset h (q.sub i h)
+      · rw [ite_eq_right (d i h),ite_eq_right (d j k)]
+        exact q.chain i h j k e
+
+theorem Before.cycle (q : Before s F) (p : ι → G) {i j : ι} (hi : i ∈ s) (hj : j ∈ s) :
+    ∃ t ⊆ s, j ∉ t ∧ (i = j ∧ t = ∅ ∨ i ∈ t) ∧
+      ∃ k : ℤ, (∑ a ∈ t, p a) = (∑ a ∈ F j, p a) - (∑ a ∈ F i, p a) +
+        k • (∑ a ∈ s, p a) := by
+  by_cases d : i = j
+  · exact ⟨∅,empty_subset _,notMem_empty _,Or.inl ⟨d,rfl⟩,0,by simp [d]⟩
+  rcases q.chain i hi j hj d with f|f
+  · have sub := (subset_insert _ _).trans f
+    refine ⟨F j \ F i,sdiff_subset.trans (q.sub j hj),
+      fun h => q.miss _ hj (mem_sdiff.mp h).1,
+      Or.inr (mem_sdiff.mpr ⟨f (mem_insert_self _ _),q.miss _ hi⟩),0,?_⟩
+    rw [zero_zsmul,add_zero,eq_sub_iff_add_eq]
+    exact sum_sdiff sub
+  · have sub := (subset_insert _ _).trans f
+    have sj : j ∈ F i \ F j := mem_sdiff.mpr ⟨f (mem_insert_self _ _),q.miss _ hj⟩
+    have si : i ∉ F i \ F j := fun h => q.miss _ hi (mem_sdiff.mp h).1
+    refine ⟨s \ (F i \ F j),sdiff_subset,fun h => (mem_sdiff.mp h).2 sj,
+      Or.inr (mem_sdiff.mpr ⟨hi,si⟩),1,?_⟩
+    rw [one_zsmul,← sum_sdiff (f := p) (sdiff_subset.trans (q.sub i hi) : F i \ F j ⊆ s),
+      ← sum_sdiff (f := p) sub]
+    abel
+
+theorem Before.distinct (q : Before s F) {p : ι → G} (h : Atom p s)
+    {i j : ι} (hi : i ∈ s) (hj : j ∈ s) :
+    ∃ t ⊆ s, (∑ a ∈ t, p a) = (∑ a ∈ F j, p a) - (∑ a ∈ F i, p a) ∧
+      ((∑ a ∈ t, p a) = 0 → i = j) := by
+  obtain ⟨t,sub,miss,atI,k,e⟩ := q.cycle p hi hj
+  rw [h.zero,zsmul_zero,add_zero] at e
+  refine ⟨t,sub,e,fun z => ?_⟩
+  rcases atI with a|a
+  · exact a.1
+  · exact (miss ((h.least _ sub ⟨i,a⟩ z).symm ▸ hj)).elim
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι H : Type*} [AddCommGroup H] {s t : Finset ι} {p : ι → ℤ × H}
+variable {A B : Finset ι}
+
+theorem fst_sum (s : Finset ι) (p : ι → ℤ × H) :
+    (∑ i ∈ s, p i).1 = ∑ i ∈ s, (p i).1 :=
+  congrArg Prod.fst (sum_pairs s (fun i => (p i).1) (fun i => (p i).2))
+
+theorem fst_times (k : ℤ) (v : ℤ × H) : (k • v).1 = k*v.1 := by
+  change k • v.1 = _
+  rw [zsmul_eq_mul,Int.cast_id]
+
+structure Cut (s A B : Finset ι) : Prop where
+  cover : A ∪ B = s
+  sep : Disjoint A B
+
+theorem cut_exists (s : Finset ι) (f : ι → ℤ) :
+    ∃ A B, Cut s A B ∧ (∀ i ∈ A, 0 ≤ f i) ∧ (∀ i ∈ B, f i < 0) := by
+  refine ⟨s.filter (fun i => 0 ≤ f i),s.filter (fun i => f i < 0),⟨?_,?_⟩,
+    fun _ h => (mem_filter.mp h).2,fun _ h => (mem_filter.mp h).2⟩
+  · ext i
+    simp only [mem_union,mem_filter]
+    by_cases hi : i ∈ s <;> simp [hi]
+    omega
+  · exact disjoint_left.mpr fun i hi hj => ((mem_filter.mp hj).2.not_ge (mem_filter.mp hi).2)
+
+theorem Cut.left (c : Cut s A B) : A ⊆ s := c.cover ▸ subset_union_left
+theorem Cut.right (c : Cut s A B) : B ⊆ s := c.cover ▸ subset_union_right
+
+theorem Cut.flip (c : Cut s A B) : Cut s B A := ⟨(union_comm ..).trans c.cover,c.sep.symm⟩
+
+theorem Cut.parts {G : Type*} [AddCommGroup G] (c : Cut s A B) (f : ι → G) :
+    (∑ i ∈ A, f i)+(∑ i ∈ B, f i) = ∑ i ∈ s, f i := by rw [← sum_union c.sep,c.cover]
+
+theorem Cut.signs (c : Cut s A B) {f : ι → ℤ} (zero : (∑ i ∈ s, f i) = 0)
+    (live : ∃ i ∈ s, f i ≠ 0) (pos : ∀ i ∈ A, 0 ≤ f i) (neg : ∀ i ∈ B, f i < 0) :
+    0 < ∑ i ∈ A, f i := by
+  obtain ⟨i,hi,d⟩ := live
+  rw [← c.cover] at hi
+  rcases mem_union.mp hi with h|h
+  · exact sum_pos' pos ⟨i,h,lt_of_le_of_ne (pos i h) (Ne.symm d)⟩
+  · have n := sum_neg neg ⟨i,h⟩
+    have e := c.parts f
+    omega
+
+def Live (p : ι → ℤ × H) (s : Finset ι) := ∃ i ∈ s, (p i).1 ≠ 0
+
+structure Layout (p : ι → ℤ × H) (s : Finset ι) where
+  atom : Atom p s
+  A : Finset ι
+  B : Finset ι
+  cut : Cut s A B
+  pos : ∀ i ∈ A, 0 ≤ (p i).1
+  neg : ∀ i ∈ B, (p i).1 < 0
+  F : ι → Finset ι
+  J : ι → Finset ι
+  first : Before A F
+  last : Before B J
+  high : 0 < (∑ i ∈ A, p i).1
+
+theorem layout_exists (a : Atom p s) (live : Live p s) : Nonempty (Layout p s) := by
+  obtain ⟨A,B,c,x,y⟩ := cut_exists s (fun i => (p i).1)
+  obtain ⟨F,l⟩ := before_exists A
+  obtain ⟨J,r⟩ := before_exists B
+  have z : (∑ i ∈ s, (p i).1) = 0 := by rw [← fst_sum,a.zero]; rfl
+  exact ⟨⟨a,A,B,c,x,y,F,J,l,r,by rw [fst_sum]; exact c.signs z live x y⟩⟩
+
+namespace Layout
+
+variable (L : Layout p s)
+
+def base := ∑ i ∈ L.A, p i
+def total := L.base.1
+def pairs := L.A ×ˢ L.B
+def spot (v : ι × ι) := (∑ i ∈ L.F v.1, p i) - (∑ j ∈ L.J v.2, p j)
+
+theorem positive : 0 < L.total := L.high
+
+theorem balance : (∑ j ∈ L.B, p j) = -L.base :=
+  eq_neg_of_add_eq_zero_left ((L.cut.flip.parts p).trans L.atom.zero)
+
+theorem sum_A : (∑ i ∈ L.A, (p i).1) = L.total := (fst_sum _ _).symm
+
+theorem sum_B : (∑ j ∈ L.B, (p j).1) = -L.total := by
+  rw [← fst_sum,L.balance]; rfl
+
+theorem limits {v : ι × ι} (h : v ∈ L.pairs) :
+    0 ≤ (p v.1).1 ∧ (p v.2).1 < 0 ∧ (p v.1).1 ≤ L.total ∧ -L.total ≤ (p v.2).1 := by
+  obtain ⟨a,b⟩ := mem_product.mp h
+  refine ⟨L.pos _ a,L.neg _ b,(single_le_sum L.pos a).trans_eq L.sum_A,?_⟩
+  have e := single_le_sum (f := fun i => -(p i).1)
+    (fun i hi => neg_nonneg.mpr (L.neg i hi).le) b
+  rw [sum_neg_distrib,L.sum_B] at e
+  omega
+
+end Layout
+
+def span (p : ι → ℤ × H) (v : ι × ι) := (p v.1).1-(p v.2).1
+
+theorem Layout.span_pos (L : Layout p s) {v : ι × ι} (h : v ∈ L.pairs) : 0 < span p v := by
+  have := L.limits h
+  unfold span
+  omega
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι H : Type*} [AddCommGroup H] {s t : Finset ι} {p : ι → ℤ × H}
+
+def residue (U v : ℤ × H) := v - (v.1 / U.1) • U
+
+theorem residue_range (U v : ℤ × H) (h : 0 < U.1) :
+    (residue U v).1 ∈ Ico 0 U.1 := by
+  have e : (residue U v).1 = v.1 % U.1 := by
+    rw [residue,Prod.fst_sub,fst_times,mul_comm]
+    have := Int.emod_add_mul_ediv v.1 U.1
+    omega
+  rw [e,mem_Ico]
+  exact ⟨Int.emod_nonneg _ h.ne',Int.emod_lt_of_pos _ h⟩
+
+theorem residue_diff {U a b z w : ℤ × H} (h : residue U (a+z) = residue U (b+w)) :
+    ∃ k : ℤ, z-w = b-a+k • U := by
+  unfold residue at h
+  refine ⟨(a+z).1 / U.1 - (b+w).1 / U.1,?_⟩
+  rw [sub_zsmul]
+  calc
+    _ = ((a+z) - ((a+z).1 / U.1) • U) - a - w + ((a+z).1 / U.1) • U := by abel
+    _ = _ := by rw [h]; abel
+
+namespace Layout
+
+variable {L : Layout p s} {v w : ι × ι} {z z' : ℤ × H}
+
+structure Arc (L : Layout p s) (v w : ι × ι) (y : ℤ × H) where
+  I : Finset ι
+  J : Finset ι
+  left : I ⊆ L.A
+  right : J ⊆ L.B
+  omitA : w.1 ∉ I
+  omitB : w.2 ∉ J
+  startA : v.1 = w.1 ∧ I = ∅ ∨ v.1 ∈ I
+  startB : v.2 = w.2 ∧ J = ∅ ∨ v.2 ∈ J
+  k : ℤ
+  form : y = (∑ i ∈ I, p i) - (∑ j ∈ J, p j) + k • L.base
+
+theorem arcs (hv : v ∈ L.pairs) (hw : w ∈ L.pairs)
+    (eq : residue L.base (L.spot v + z) = residue L.base (L.spot w + z')) :
+    Nonempty (Arc L v w (z-z')) := by
+  obtain ⟨a,b⟩ := mem_product.mp hv
+  obtain ⟨c,d⟩ := mem_product.mp hw
+  obtain ⟨I,l,i,f,m,x⟩ := L.first.cycle p a c
+  obtain ⟨J,r,j,g,n,y⟩ := L.last.cycle p b d
+  obtain ⟨k,e⟩ := residue_diff eq
+  refine ⟨⟨I,J,l,r,i,j,f,g,k-m-n,?_⟩⟩
+  rw [e,x,y,L.balance,zsmul_neg,sub_zsmul,sub_zsmul]
+  unfold spot base
+  abel
+
+namespace Arc
+
+variable {y : ℤ × H} (q : Arc L v w y)
+
+def x := ∑ i ∈ q.I, (p i).1
+def b := ∑ j ∈ q.J, (p j).1
+
+theorem entry : y.1 = q.x - q.b + q.k * L.total := by
+  have h := congrArg Prod.fst q.form
+  rw [Prod.fst_add,Prod.fst_sub,fst_times,fst_sum,fst_sum] at h
+  exact h
+
+theorem range (hw : w ∈ L.pairs) :
+    0 ≤ q.x ∧ q.x ≤ L.total ∧ -L.total < q.b ∧ q.b ≤ 0 := by
+  have n : (L.B \ q.J).Nonempty :=
+    ⟨w.2,mem_sdiff.mpr ⟨(mem_product.mp hw).2,q.omitB⟩⟩
+  have e := sum_sdiff (f := fun i => (p i).1) q.right
+  have h : (∑ i ∈ L.B \ q.J, (p i).1) < 0 :=
+    sum_neg (fun i hi => L.neg i (mem_sdiff.mp hi).1) n
+  rw [L.sum_B] at e
+  refine ⟨sum_nonneg fun i hi => L.pos i (q.left hi),
+    (sum_le_sum_of_subset_of_nonneg q.left fun i hi _ => L.pos i hi).trans_eq L.sum_A,
+    ?_,sum_nonpos fun i hi => (L.neg i (q.right hi)).le⟩
+  unfold b
+  omega
+
+theorem forceA (h : q.x < (p v.1).1) : v.1 = w.1 ∧ q.I = ∅ := by
+  rcases q.startA with e|i
+  · exact e
+  · exact (h.not_ge (single_le_sum (fun a ha => L.pos a (q.left ha)) i)).elim
+
+theorem forceB (h : (p v.2).1 < q.b) : v.2 = w.2 ∧ q.J = ∅ := by
+  rcases q.startB with e|j
+  · exact e
+  · have e := single_le_sum (f := fun i => -(p i).1)
+      (fun i hi => neg_nonneg.mpr (L.neg i (q.right hi)).le) j
+    rw [sum_neg_distrib] at e
+    exact (h.not_ge (neg_le_neg_iff.mp e)).elim
+
+theorem turns (hv : v ∈ L.pairs) (hw : w ∈ L.pairs)
+    (low : 0 ≤ y.1) (high : y.1 < span p v) :
+    q.k = -1 ∨ q.k = 0 ∨ q.k = 1 := by
+  have := q.range hw
+  have e := q.entry
+  have a := L.limits hv
+  unfold span at high
+  have m : -2 < q.k := by
+    by_contra! k
+    have := mul_le_mul_of_nonneg_right k L.positive.le
+    omega
+  have n : q.k < 2 := by
+    by_contra! k
+    have := mul_le_mul_of_nonneg_right k L.positive.le
+    omega
+  omega
+
+end Arc
+end Layout
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι H : Type*} [AddCommGroup H] {s t : Finset ι} {p : ι → ℤ × H}
+
+def Detect (p : ι → ℤ × H) (s : Finset ι) (v w : ι × ι) (y : ℤ × H) :=
+  (∃ t ⊆ s, (∑ i ∈ t, p i) = y) ∧ (y = 0 → v = w)
+
+namespace Layout
+
+variable {L : Layout p s} {v w : ι × ι} {y z z' : ℤ × H}
+
+namespace Arc
+
+variable (q : Arc L v w y)
+
+theorem back (hw : w ∈ L.pairs) (e : q.k = -1) : Detect p s v w y := by
+  let T := q.I ∪ (L.B \ q.J)
+  obtain ⟨c,d⟩ := mem_product.mp hw
+  have sub : T ⊆ s := union_subset (q.left.trans L.cut.left) (sdiff_subset.trans L.cut.right)
+  have inside : w.2 ∈ T := mem_union_right _ (mem_sdiff.mpr ⟨d,q.omitB⟩)
+  have outside : w.1 ∉ T := fun h => (mem_union.mp h).elim q.omitA
+    (fun b => disjoint_left.mp L.cut.sep c (mem_sdiff.mp b).1)
+  have sep : Disjoint q.I (L.B \ q.J) :=
+    disjoint_of_subset_left q.left (disjoint_of_subset_right sdiff_subset L.cut.sep)
+  have eq : (∑ i ∈ T, p i) = y := by
+    have r := sum_sdiff (f := p) q.right
+    rw [L.balance] at r
+    refine Eq.trans ?_ q.form.symm
+    rw [sum_union sep,eq_sub_of_add_eq r,e,neg_one_zsmul]
+    abel
+  refine ⟨⟨T,sub,eq⟩,fun z => ?_⟩
+  have f := L.atom.least _ sub ⟨_,inside⟩ (eq.trans z)
+  exact (outside (f.symm ▸ L.cut.left c)).elim
+
+theorem next (hv : v ∈ L.pairs) (hw : w ∈ L.pairs)
+    (high : y.1 < span p v) (e : q.k = 1) : Detect p s v w y := by
+  have b := q.entry
+  rw [e,one_mul] at b
+  have c := L.limits hv
+  have g := q.range hw
+  unfold span at high
+  obtain ⟨u,i⟩ := q.forceA (by omega)
+  obtain ⟨t,j⟩ := q.forceB (by omega)
+  refine ⟨⟨L.A,L.cut.left,?_⟩,fun _ => Prod.ext u t⟩
+  rw [q.form,i,j,e,one_zsmul,sum_empty,sub_self,zero_add]
+  rfl
+
+theorem straight (hw : w ∈ L.pairs) (high : y.1 < span p v) (e : q.k = 0) :
+    Detect p s v w y := by
+  have b := q.entry
+  rw [e,zero_mul] at b
+  have f := q.form
+  rw [e,zero_zsmul,add_zero] at f
+  unfold span at high
+  have a := q.left.trans L.cut.left
+  have d := q.right.trans L.cut.right
+  by_cases h : q.x < (p v.1).1
+  · obtain ⟨same,empty⟩ := q.forceA h
+    rw [empty,sum_empty,zero_sub] at f
+    refine ⟨⟨s \ q.J,sdiff_subset,?_⟩,fun z => ?_⟩
+    · have eq := sum_sdiff (f := p) d
+      rw [L.atom.zero] at eq
+      exact (eq_neg_of_add_eq_zero_left eq).trans f.symm
+    · rcases q.startB with k|k
+      · exact Prod.ext same k.1
+      have eq := neg_eq_zero.mp (f.symm.trans z)
+      have full := L.atom.least _ d ⟨_,k⟩ eq
+      exact (q.omitB (full.symm ▸ L.cut.right (mem_product.mp hw).2)).elim
+  · obtain ⟨same,empty⟩ := q.forceB (by omega)
+    rw [empty,sum_empty,sub_zero] at f
+    refine ⟨⟨q.I,a,f.symm⟩,fun z => ?_⟩
+    rcases q.startA with k|k
+    · exact Prod.ext k.1 same
+    have full := L.atom.least _ a ⟨_,k⟩ (f.symm.trans z)
+    exact (q.omitA (full.symm ▸ L.cut.left (mem_product.mp hw).1)).elim
+
+end Arc
+
+theorem detect (hv : v ∈ L.pairs) (hw : w ∈ L.pairs)
+    (eq : residue L.base (L.spot v + z) = residue L.base (L.spot w + z'))
+    (low : 0 ≤ (z-z').1) (high : (z-z').1 < span p v) :
+    Detect p s v w (z-z') := by
+  obtain ⟨q⟩ := arcs hv hw eq
+  rcases q.turns hv hw low high with h|h|h
+  · exact q.back hw h
+  · exact q.straight hw high h
+  · exact q.next hv hw high h
+
+end Layout
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι H : Type*} [AddCommGroup H] {s t : Finset ι} {p : ι → ℤ × H}
+
+def Isolated (p : ι → ℤ × H) (s t : Finset ι) :=
+  ∀ I ⊆ s, ∀ J ⊆ t, (∑ i ∈ I, p i) = (∑ j ∈ J, p j) → (∑ i ∈ I, p i) = 0
+
+theorem Isolated.flip (e : Isolated p s t) : Isolated p t s :=
+  fun I hi J hj eq => eq.trans (e J hj I hi eq.symm)
+
+theorem Isolated.joint (e : Isolated p s t) {v w r u : ι × ι} {z z' : ℤ × H}
+    (a : Detect p s v w (z-z')) (b : Detect p t r u (z-z')) :
+    v = w ∧ r = u ∧ z = z' := by
+  obtain ⟨⟨I,h,f⟩,k⟩ := a
+  obtain ⟨⟨J,l,g⟩,m⟩ := b
+  have z0 := f.symm.trans (e I h J l (f.trans g.symm))
+  exact ⟨k z0,m z0,sub_eq_zero.mp z0⟩
+
+variable [Fintype H]
+
+def box (H : Type*) [Fintype H] (n : ℤ) := Ico 0 n ×ˢ (univ : Finset H)
+
+omit [AddCommGroup H] in
+theorem box_mem {z : ℤ × H} {n : ℤ} : z ∈ box H n ↔ 0 ≤ z.1 ∧ z.1 < n := by
+  simp [box]
+
+theorem box_card (H : Type*) [Fintype H] {n : ℤ} (h : 0 ≤ n) :
+    ((box H n).card : ℤ) = n*Fintype.card H := by
+  simp [box,Int.card_Ico,h]
+
+theorem box_hit (L : Layout p s) (v : ℤ × H) : residue L.base v ∈ box H L.total :=
+  mem_product.mpr ⟨residue_range _ _ L.positive,mem_univ _⟩
+
+omit [AddCommGroup H] in
+theorem count_boxes {α β : Type*} (K : Finset α) (u : α → ℤ) (T : Finset β)
+    (f : α → ℤ × H → β) (h : ∀ a ∈ K, 0 ≤ u a)
+    (inside : ∀ a ∈ K, ∀ z ∈ box H (u a), f a z ∈ T)
+    (unique : ∀ a ∈ K, ∀ b ∈ K, ∀ z ∈ box H (u a), ∀ w ∈ box H (u b),
+      w.1 ≤ z.1 → f a z = f b w → a = b ∧ z = w) :
+    (∑ a ∈ K, u a) * Fintype.card H ≤ (T.card : ℤ) := by
+  let F := fun a => box H (u a)
+  have inj : (K.sigma F).card ≤ T.card := by
+    apply card_le_card_of_injOn (fun x => f x.1 x.2)
+    · intro x hx
+      exact inside _ (mem_sigma.mp hx).1 _ (mem_sigma.mp hx).2
+    rintro ⟨a,z⟩ ha ⟨b,w⟩ hb eq
+    obtain ⟨aa,az⟩ := mem_sigma.mp ha
+    obtain ⟨bb,bw⟩ := mem_sigma.mp hb
+    have d : a = b ∧ z = w := by
+      rcases le_total w.1 z.1 with le|le
+      · exact unique _ aa _ bb _ az _ bw le eq
+      · obtain ⟨l,r⟩ := unique _ bb _ aa _ bw _ az le eq.symm
+        exact ⟨l.symm,r.symm⟩
+    obtain ⟨rfl,rfl⟩ := d
+    rfl
+  rw [card_sigma] at inj
+  apply le_trans _ (Int.ofNat_le.mpr inj)
+  rw [sum_mul,Nat.cast_sum]
+  exact sum_le_sum fun i hi => (box_card H (h i hi)).ge
+
+def shorter (p : ι → ℤ × H) (x : (ι × ι) × (ι × ι)) :=
+  min (span p x.1) (span p x.2)
+
+theorem coupled_count (L : Layout p s) (R : Layout p t) (sep : Isolated p s t) :
+    (∑ x ∈ L.pairs ×ˢ R.pairs, shorter p x) ≤
+      (Fintype.card H : ℤ) * L.total * R.total := by
+  let f := fun (x : (ι × ι) × (ι × ι)) (z : ℤ × H) =>
+    (residue L.base (L.spot x.1 + z),residue R.base (R.spot x.2 + z))
+  have size : 0 < (Fintype.card H : ℤ) := by
+    have : 0 < Fintype.card H := Fintype.card_pos
+    omega
+  apply le_of_mul_le_mul_right _ size
+  refine (count_boxes (L.pairs ×ˢ R.pairs) (shorter p)
+    (box H L.total ×ˢ box H R.total) f ?_ ?_ ?_).trans ?_
+  · intro x hx
+    exact le_min (L.span_pos (mem_product.mp hx).1).le (R.span_pos (mem_product.mp hx).2).le
+  · intro x _ z _
+    exact mem_product.mpr ⟨box_hit L _,box_hit R _⟩
+  · intro x hx y hy z hz w hw le eq
+    obtain ⟨a,b⟩ := mem_product.mp hx
+    obtain ⟨c,d⟩ := mem_product.mp hy
+    obtain ⟨_,z1⟩ := box_mem.mp hz
+    obtain ⟨w0,_⟩ := box_mem.mp hw
+    have low : 0 ≤ (z-w).1 := sub_nonneg.mpr le
+    have high : (z-w).1 < shorter p x := lt_of_le_of_lt (sub_le_self _ w0) z1
+    obtain ⟨l,r,e⟩ := sep.joint
+      (Layout.detect a c (congrArg Prod.fst eq) low (lt_min_iff.mp high).1)
+      (Layout.detect b d (congrArg Prod.snd eq) low (lt_min_iff.mp high).2)
+    exact ⟨Prod.ext l r,e⟩
+  · rw [card_product,Nat.cast_mul,box_card H L.positive.le,box_card H R.positive.le]
+    exact le_of_eq (by ac_rfl)
+
+theorem flat_count (a : Atom p s) (flat : ¬ Live p s)
+    (R : Layout p t) (sep : Isolated p s t) :
+    ((s ×ˢ R.pairs).card : ℤ) ≤ (Fintype.card H : ℤ) * R.total := by
+  obtain ⟨F,h⟩ := before_exists s
+  let shift := fun i => ∑ j ∈ F i, p j
+  have z : ∀ i ∈ s, (shift i).1 = 0 := by
+    intro i hi
+    rw [show shift i = ∑ j ∈ F i, p j from rfl,fst_sum]
+    exact sum_eq_zero fun j hj => by_contra fun d => flat ⟨j,h.sub i hi hj,d⟩
+  let f := fun x : ι × (ι × ι) => residue R.base (R.spot x.2 + shift x.1)
+  rw [mul_comm,← box_card H R.positive.le]
+  apply Int.ofNat_le.mpr
+  refine card_le_card_of_injOn f (fun _ _ => box_hit R _) ?_
+  intro x hx y hy eq
+  obtain ⟨i,v⟩ := mem_product.mp hx
+  obtain ⟨j,w⟩ := mem_product.mp hy
+  obtain ⟨I,sub,e,nz⟩ := h.distinct a j i
+  have first : (shift x.1 - shift y.1).1 = 0 := by
+    rw [Prod.fst_sub,z _ i,z _ j,sub_self]
+  obtain ⟨⟨J,l,g⟩,d⟩ := Layout.detect v w eq first.ge (first.trans_lt (R.span_pos v))
+  have hit := sep _ sub _ l (e.trans g.symm)
+  exact Prod.ext (nz hit).symm (d (e.symm.trans hit))
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+abbrev Point := ℤ × ℤ
+
+def area (a b : Point) : ℤ := a.1*b.2-a.2*b.1
+
+theorem area_swap (a b : Point) : area a b = -area b a := by unfold area; ring
+
+theorem area_add (a b c : Point) : area (a+b) c = area a c + area b c := by
+  simp only [area,Prod.fst_add,Prod.snd_add]
+  ring
+
+theorem snd_sum {ι : Type*} (s : Finset ι) (f : ι → Point) :
+    (∑ i ∈ s, f i).2 = ∑ i ∈ s, (f i).2 :=
+  congrArg Prod.snd (sum_pairs s (fun i => (f i).1) (fun i => (f i).2))
+
+theorem snd_times (k : ℤ) (a : Point) : (k • a).2 = k*a.2 := by
+  change k • a.2 = _
+  rw [zsmul_eq_mul,Int.cast_id]
+
+theorem area_mul (a b : Point) (k l : ℤ) :
+    area (k • a) (l • b) = k*l*area a b := by
+  simp only [area,fst_times,snd_times]
+  ring
+
+theorem area_sum {ι : Type*} (A : Finset ι) (f : ι → Point) (b : Point) :
+    area (∑ i ∈ A, f i) b = ∑ i ∈ A, area (f i) b := by
+  simp only [area,fst_sum,snd_sum,sum_mul,sum_sub_distrib]
+
+theorem area_total {ι κ : Type*} (A : Finset ι) (B : Finset κ)
+    (f : ι → Point) (g : κ → Point) :
+    area (∑ i ∈ A, f i) (∑ j ∈ B, g j) = ∑ x ∈ A ×ˢ B, area (f x.1) (g x.2) := by
+  rw [sum_product,area_sum]
+  refine sum_congr rfl fun i _ => ?_
+  rw [area_swap,area_sum,← sum_neg_distrib]
+  exact sum_congr rfl fun j _ => (area_swap _ _).symm
+
+variable {ι : Type*} {s A B : Finset ι} {y : ι → ℤ} {P : ℤ}
+
+def cross (y g : ι → ℤ) (v : ι × ι) := y v.1*g v.2 - y v.2*g v.1
+
+theorem cross_sum (c : Cut s A B) (a : (∑ i ∈ A, y i) = P)
+    (b : (∑ i ∈ B, y i) = -P) (g : ι → ℤ) :
+    (∑ v ∈ A ×ˢ B, cross y g v) = P * ∑ i ∈ s, g i := by
+  rw [sum_product,← c.parts g]
+  simp only [cross,sum_sub_distrib,← mul_sum,← sum_mul,a,b]
+  ring
+
+def mix (y : ι → ℤ) (f : ι → Point) (v : ι × ι) : Point :=
+  (cross y (fun i => (f i).1) v,cross y (fun i => (f i).2) v)
+
+theorem mix_sum (c : Cut s A B) (a : (∑ i ∈ A, y i) = P)
+    (b : (∑ i ∈ B, y i) = -P) (f : ι → Point) :
+    (∑ v ∈ A ×ˢ B, mix y f v) = P • (∑ i ∈ s, f i) := by
+  apply Prod.ext
+  · rw [fst_sum,fst_times,fst_sum]
+    exact cross_sum c a b (fun i => (f i).1)
+  · rw [snd_sum,snd_times,snd_sum]
+    exact cross_sum c a b (fun i => (f i).2)
+
+def vol (y : ι → ℤ) (f : ι → Point) (i j k : ι) :=
+  y i * area (f j) (f k) - y j * area (f i) (f k) + y k * area (f i) (f j)
+
+theorem mix_vol (y : ι → ℤ) (f : ι → Point) (v w : ι × ι) :
+    area (mix y f v) (mix y f w) =
+      y w.1 * vol y f v.1 v.2 w.2 + (-y w.2) * vol y f v.1 v.2 w.1 := by
+  simp only [vol,mix,cross,area]
+  ring
+
+theorem flat_vol (y : ι → ℤ) (f : ι → Point) {i : ι} (z : y i = 0) (v : ι × ι) :
+    area (mix y f v) (f i) = vol y f v.1 v.2 i := by
+  simp only [vol,mix,cross,area,z]
+  ring
+
+theorem width_bound {x y a b m : ℤ} (ax : |a| ≤ m) (bx : |b| ≤ m)
+    (hx : 0 ≤ x) (hy : 0 ≤ y) : |x*a+y*b| ≤ (x+y)*m := by
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul,abs_mul,abs_of_nonneg hx,abs_of_nonneg hy,add_mul]
+  exact add_le_add (mul_le_mul_of_nonneg_left ax hx) (mul_le_mul_of_nonneg_left bx hy)
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι H : Type*} [AddCommGroup H] {s t : Finset ι} {p : ι → ℤ × H}
+variable {u : Finset ι} {f : ι → Point} {M : ℤ}
+
+def MinorBound (y : ι → ℤ) (f : ι → Point) (u : Finset ι) (M : ℤ) :=
+  ∀ i ∈ u, ∀ j ∈ u, ∀ k ∈ u, |vol y f i j k| ≤ M
+
+def height (p : ι → ℤ × H) := fun i => (p i).1
+
+theorem one_width {L : Layout p s} {R : Layout p t}
+    (bound : MinorBound (height p) f u M) (l : s ⊆ u) (r : t ⊆ u)
+    {v w : ι × ι} (a : v ∈ L.pairs) (b : w ∈ R.pairs) :
+    |area (mix (height p) f v) (mix (height p) f w)| ≤ span p w * M := by
+  obtain ⟨i,j⟩ := mem_product.mp a
+  obtain ⟨k,m⟩ := mem_product.mp b
+  have z := bound _ (l (L.cut.left i)) _ (l (L.cut.right j))
+  rw [mix_vol,span,sub_eq_add_neg]
+  exact width_bound (z _ (r (R.cut.right m))) (z _ (r (R.cut.left k)))
+    (R.pos _ k) (neg_nonneg.mpr (R.neg _ m).le)
+
+theorem both_widths {L : Layout p s} {R : Layout p t}
+    (bound : MinorBound (height p) f u M) (l : s ⊆ u) (r : t ⊆ u)
+    {x : (ι × ι) × (ι × ι)} (a : x ∈ L.pairs ×ˢ R.pairs) :
+    |area (mix (height p) f x.1) (mix (height p) f x.2)| ≤ shorter p x * M := by
+  obtain ⟨v,w⟩ := mem_product.mp a
+  unfold shorter
+  rcases le_total (span p x.1) (span p x.2) with h|h
+  · rw [min_eq_left h,area_swap,abs_neg]
+    exact one_width bound r l w v
+  · rw [min_eq_right h]
+    exact one_width bound l r v w
+
+variable [Fintype H]
+
+theorem coupled_area (L : Layout p s) (R : Layout p t) (sep : Isolated p s t)
+    (bound : MinorBound (height p) f u M) (l : s ⊆ u) (r : t ⊆ u) (pos : 0 ≤ M) :
+    |area (∑ i ∈ s, f i) (∑ i ∈ t, f i)| ≤ (Fintype.card H : ℤ) * M := by
+  let g := mix (height p) f
+  have left : (∑ i ∈ L.pairs, g i) = L.total • (∑ i ∈ s, f i) :=
+    mix_sum L.cut L.sum_A L.sum_B f
+  have right : (∑ i ∈ R.pairs, g i) = R.total • (∑ i ∈ t, f i) :=
+    mix_sum R.cut R.sum_A R.sum_B f
+  have positive := mul_pos L.positive R.positive
+  apply le_of_mul_le_mul_left _ positive
+  rw [← abs_of_pos positive,← abs_mul,← area_mul,← left,← right,area_total,abs_of_pos positive]
+  calc
+    _ ≤ ∑ x ∈ L.pairs ×ˢ R.pairs, |area (g x.1) (g x.2)| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ x ∈ L.pairs ×ˢ R.pairs, shorter p x * M :=
+      sum_le_sum fun _ hx => both_widths bound l r hx
+    _ = _ := (sum_mul _ _ _).symm
+    _ ≤ (Fintype.card H : ℤ) * L.total * R.total * M :=
+      mul_le_mul_of_nonneg_right (coupled_count L R sep) pos
+    _ = _ := by ac_rfl
+
+theorem flat_area (a : Atom p s) (flat : ¬ Live p s) (R : Layout p t) (sep : Isolated p s t)
+    (bound : MinorBound (height p) f u M) (l : s ⊆ u) (r : t ⊆ u) (pos : 0 ≤ M) :
+    |area (∑ i ∈ s, f i) (∑ i ∈ t, f i)| ≤ (Fintype.card H : ℤ) * M := by
+  let g := mix (height p) f
+  have right : (∑ i ∈ R.pairs, g i) = R.total • (∑ i ∈ t, f i) :=
+    mix_sum R.cut R.sum_A R.sum_B f
+  have e : area (∑ i ∈ s, f i) (∑ i ∈ R.pairs, g i) =
+      R.total * area (∑ i ∈ s, f i) (∑ i ∈ t, f i) := by
+    rw [right]
+    simpa only [one_zsmul,one_mul] using
+      area_mul (∑ i ∈ s, f i) (∑ i ∈ t, f i) 1 R.total
+  apply le_of_mul_le_mul_left _ R.positive
+  rw [← abs_of_pos R.positive,← abs_mul,← e,area_total,abs_of_pos R.positive]
+  calc
+    _ ≤ ∑ x ∈ s ×ˢ R.pairs, |area (f x.1) (g x.2)| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _x ∈ s ×ˢ R.pairs, M := by
+      apply sum_le_sum
+      intro x hx
+      obtain ⟨i,b⟩ := mem_product.mp hx
+      obtain ⟨k,m⟩ := mem_product.mp b
+      have z : height p x.1 = 0 := by_contra fun d => flat ⟨_,i,d⟩
+      rw [area_swap,abs_neg,flat_vol _ f z]
+      exact bound _ (r (R.cut.left k)) _ (r (R.cut.right m)) _ (l i)
+    _ = ((s ×ˢ R.pairs).card : ℤ)*M := by simp
+    _ ≤ (Fintype.card H : ℤ) * R.total * M :=
+      mul_le_mul_of_nonneg_right (flat_count a flat R sep) pos
+    _ = _ := by ac_rfl
+
+theorem isolated_area (a : Atom p s) (b : Atom p t) (sep : Isolated p s t)
+    (live : Live p s ∨ Live p t) (bound : MinorBound (height p) f u M)
+    (l : s ⊆ u) (r : t ⊆ u) (pos : 0 ≤ M) :
+    |area (∑ i ∈ s, f i) (∑ i ∈ t, f i)| ≤ (Fintype.card H : ℤ) * M := by
+  by_cases hl : Live p s
+  · obtain ⟨L⟩ := layout_exists a hl
+    by_cases hr : Live p t
+    · obtain ⟨R⟩ := layout_exists b hr
+      exact coupled_area L R sep bound l r pos
+    · rw [area_swap,abs_neg]
+      exact flat_area b hr L sep.flip bound r l pos
+  · obtain ⟨R⟩ := layout_exists b (live.resolve_left hl)
+    exact flat_area a hl R sep bound l r pos
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι : Type*} {s t A B : Finset ι} {w : ι → Point} {g : ι → ℤ}
+
+def line (a : ℤ) (v : Point) := v.1 + a*v.2
+
+theorem line_sum (a : ℤ) (s : Finset ι) (w : ι → Point) :
+    line a (∑ i ∈ s, w i) = ∑ i ∈ s, line a (w i) := by
+  simp only [line,fst_sum,snd_sum,mul_sum,sum_add_distrib]
+
+theorem line_times (a k : ℤ) (v : Point) : line a (k • v) = k * line a v := by
+  rw [line,fst_times,snd_times,line]
+  ring
+
+theorem line_regular (h : s.Nonempty) (nz : ∀ i ∈ s, w i ≠ 0) :
+    ∃ a : ℤ, ∀ i ∈ s, line a (w i) ≠ 0 := by
+  obtain ⟨i,hi,le⟩ := exists_max_image s (fun i => |(w i).1|) h
+  refine ⟨|(w i).1| + 1,?_⟩
+  intro j hj eq
+  have b := le j hj
+  have x := abs_nonneg (w i).1
+  unfold line at eq
+  have z : (w j).2 = 0 := by
+    by_contra d
+    have e : 1 ≤ |(w j).2| := abs_pos.mpr d
+    have r := mul_le_mul_of_nonneg_left e (show 0 ≤ |(w i).1|+1 by omega)
+    have m : |(|(w i).1|+1)*(w j).2| = |-(w j).1| := by congr 1; omega
+    rw [abs_mul,abs_of_nonneg (show 0 ≤ |(w i).1|+1 by omega),abs_neg] at m
+    omega
+  rw [z,mul_zero,add_zero] at eq
+  exact nz _ hj (Prod.ext eq z)
+
+theorem Cut.maximum (c : Cut s A B) (h : t ⊆ s) (a : ∀ i ∈ A, 0 < g i)
+    (b : ∀ i ∈ B, g i < 0) (e : (∑ i ∈ A, g i) ≤ ∑ i ∈ t, g i) : t = A := by
+  have n : ∀ i ∈ t \ A, g i < 0 := by
+    intro i hi
+    obtain ⟨z,d⟩ := mem_sdiff.mp hi
+    have m := h z
+    rw [← c.cover] at m
+    exact b i ((mem_union.mp m).resolve_left d)
+  have p : ∀ i ∈ A \ t, 0 < g i := fun i hi => a i (mem_sdiff.mp hi).1
+  have f := sum_inter_add_sum_sdiff t A g
+  rw [inter_comm] at f
+  have q := sum_inter_add_sum_sdiff A t g
+  have l := sum_nonneg (fun i hi => (p i hi).le)
+  have r := sum_nonpos (fun i hi => (n i hi).le)
+  apply Subset.antisymm
+  · by_contra d
+    have := sum_neg n (sdiff_nonempty.mpr d)
+    omega
+  · by_contra d
+    have := sum_pos p (sdiff_nonempty.mpr d)
+    omega
+
+structure Partition (w : ι → Point) (s : Finset ι) where
+  atom : Atom w s
+  A : Finset ι
+  B : Finset ι
+  cut : Cut s A B
+  a : ℤ
+  pos : ∀ i ∈ A, 0 < line a (w i)
+  neg : ∀ i ∈ B, line a (w i) < 0
+  top : 0 < line a (∑ i ∈ A, w i)
+
+theorem partition_exists (h : Atom w s) (nz : ∀ i ∈ s, w i ≠ 0) :
+    Nonempty (Partition w s) := by
+  obtain ⟨a,d⟩ := line_regular h.nonempty nz
+  obtain ⟨A,B,c,l,r⟩ := cut_exists s (fun i => line a (w i))
+  have z : (∑ i ∈ s, line a (w i)) = 0 := by
+    rw [← line_sum,h.zero]
+    simp [line]
+  obtain ⟨i,hi⟩ := h.nonempty
+  exact ⟨⟨h,A,B,c,a,fun j hj => lt_of_le_of_ne (l _ hj) (d _ (c.left hj)).symm,r,
+    by rw [line_sum]; exact c.signs z ⟨i,hi,d _ hi⟩ l r⟩⟩
+
+namespace Partition
+
+variable (c : Partition w s)
+
+def V := ∑ i ∈ c.A, w i
+
+theorem opposite : (∑ i ∈ c.B, w i) = -c.V :=
+  eq_neg_of_add_eq_zero_left ((c.cut.flip.parts w).trans c.atom.zero)
+
+theorem nz : c.V ≠ 0 := by
+  have h : 0 < line c.a c.V := c.top
+  intro e
+  rw [e] at h
+  simp [line] at h
+
+theorem left_ne : c.A.Nonempty := by
+  rcases c.A.eq_empty_or_nonempty with e|n
+  · exact (c.nz (by unfold V; rw [e,sum_empty])).elim
+  · exact n
+
+theorem right_ne : c.B.Nonempty := by
+  rcases c.B.eq_empty_or_nonempty with e|n
+  · have h := c.opposite
+    rw [e,sum_empty] at h
+    exact (c.nz (neg_eq_zero.mp h.symm)).elim
+  · exact n
+
+theorem multiples (sub : t ⊆ s) {k : ℤ} (e : (∑ i ∈ t, w i) = k • c.V) :
+    t = ∅ ∨ t = s ∨ t = c.A ∨ t = c.B := by
+  have lt := congrArg (line c.a) e
+  rw [line_sum,line_times] at lt
+  have pos : 0 < line c.a c.V := c.top
+  rcases lt_trichotomy k 0 with n|z|p
+  · right; right; right
+    refine c.cut.flip.maximum (g := fun i => -line c.a (w i)) sub
+      (fun i hi => neg_pos.mpr (c.neg i hi)) (fun i hi => neg_neg_of_pos (c.pos i hi)) ?_
+    have m := mul_le_mul_of_nonneg_right (show k ≤ -1 by omega) pos.le
+    have j : line c.a (∑ i ∈ c.B, w i) = -line c.a c.V := by
+      rw [c.opposite,line,line,Prod.fst_neg,Prod.snd_neg]; ring
+    rw [sum_neg_distrib,sum_neg_distrib,← line_sum,j]
+    omega
+  · rw [z,zero_zsmul] at e
+    exact t.eq_empty_or_nonempty.imp_right fun ne => Or.inl (c.atom.least _ sub ne e)
+  · right; right; left
+    apply c.cut.maximum sub c.pos c.neg
+    rw [← line_sum,lt]
+    exact le_mul_of_one_le_left pos.le (by omega)
+
+end Partition
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι : Type*} {s t A B : Finset ι} {w : ι → Point} {g : ι → ℤ}
+variable {H : Type*} [AddCommGroup H] {p : ι → ℤ × H}
+
+structure ImagePair (p : ι → ℤ × H) (s A B : Finset ι) : Prop where
+  cut : Cut s A B
+  left : Atom p A
+  right : Atom p B
+  sep : Isolated p A B
+
+theorem image_pair (c : Partition w s) (p : ι → ℤ × H)
+    (kernel : ∀ t ⊆ s, (∑ i ∈ t, p i) = 0 ↔ ∃ k : ℤ, (∑ i ∈ t, w i) = k • c.V) :
+    ImagePair p s c.A c.B := by
+  have da : c.B ∩ c.A = ∅ := disjoint_iff_inter_eq_empty.mp c.cut.sep.symm
+  have db : c.A ∩ c.B = ∅ := disjoint_iff_inter_eq_empty.mp c.cut.sep
+  have left := (kernel c.A c.cut.left).mpr ⟨1,(one_zsmul _).symm⟩
+  have right := (kernel c.B c.cut.right).mpr ⟨-1,by rw [neg_one_zsmul,c.opposite]⟩
+  have parts : ∀ t ⊆ s, (∑ i ∈ t, p i) = 0 →
+      (t ∩ c.A = ∅ ∨ t ∩ c.A = c.A) ∧ (t ∩ c.B = ∅ ∨ t ∩ c.B = c.B) := by
+    intro t sub e
+    obtain ⟨k,h⟩ := (kernel t sub).mp e
+    rcases c.multiples sub h with rfl|rfl|rfl|rfl
+    · simp
+    · exact ⟨Or.inr (inter_eq_right.mpr c.cut.left),Or.inr (inter_eq_right.mpr c.cut.right)⟩
+    · exact ⟨Or.inr (inter_self _),Or.inl db⟩
+    · exact ⟨Or.inl da,Or.inr (inter_self _)⟩
+  refine ⟨c.cut,⟨c.left_ne,left,?_⟩,⟨c.right_ne,right,?_⟩,?_⟩
+  · intro t sub ne z
+    have h := (parts t (sub.trans c.cut.left) z).1
+    rw [inter_eq_left.mpr sub] at h
+    exact h.resolve_left ne.ne_empty
+  · intro t sub ne z
+    have h := (parts t (sub.trans c.cut.right) z).2
+    rw [inter_eq_left.mpr sub] at h
+    exact h.resolve_left ne.ne_empty
+  intro I l J r eq
+  let E := I ∪ (c.B \ J)
+  have sub : E ⊆ s := union_subset (l.trans c.cut.left) (sdiff_subset.trans c.cut.right)
+  have sep := disjoint_of_subset_left l (disjoint_of_subset_right (sdiff_subset (t := J)) c.cut.sep)
+  have z : (∑ i ∈ E, p i) = 0 := by
+    rw [sum_union sep,eq,add_comm,sum_sdiff r,right]
+  have d : E ∩ c.A = I := by
+    ext i
+    have miss : i ∈ c.B → i ∉ c.A := fun h => disjoint_left.mp c.cut.sep.symm h
+    simp only [E,mem_inter,mem_union,mem_sdiff]
+    exact ⟨fun h => h.1.resolve_right fun x => miss x.1 h.2,
+      fun h => ⟨Or.inl h,l h⟩⟩
+  have h := (parts E sub z).1
+  rw [d] at h
+  rcases h with rfl|rfl
+  · exact sum_empty
+  · exact left
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+
+namespace QuotaMoves
+
+noncomputable section
+
+variable {ι H : Type*} [AddCommGroup H] {s : Finset ι} {q : ι → H}
+
+theorem distinct_sums (h : ∀ t ⊆ s, t.Nonempty → (∑ i ∈ t, q i) ≠ 0) :
+    ∃ R : Finset H, R.card = s.card+1 ∧ ∀ x ∈ R, ∃ t ⊆ s, (∑ i ∈ t, q i) = x := by
+  induction s using Finset.induction_on with
+  | empty => exact ⟨{0},by simp,by simp⟩
+  | @insert i s hi ih =>
+    obtain ⟨R,count,realized⟩ := ih fun t ht => h t (ht.trans (subset_insert i s))
+    let z := ∑ j ∈ insert i s, q j
+    have fresh : z ∉ R := by
+      intro mem
+      obtain ⟨t,sub,x⟩ := realized z mem
+      have non : (insert i s \ t).Nonempty :=
+        ⟨i,mem_sdiff.mpr ⟨mem_insert_self _ _,fun w => hi (sub w)⟩⟩
+      have diff := sum_sdiff (f := q) (sub.trans (subset_insert i s))
+      rw [x] at diff
+      exact h _ sdiff_subset non (add_right_cancel (diff.trans (zero_add z).symm))
+    refine ⟨insert z R,by rw [card_insert_of_notMem fresh,count,card_insert_of_notMem hi],?_⟩
+    intro x hx
+    rcases mem_insert.mp hx with e|mem
+    · exact ⟨_,Subset.rfl,e.symm⟩
+    obtain ⟨t,sub,w⟩ := realized x mem
+    exact ⟨t,sub.trans (subset_insert _ _),w⟩
+
+theorem Atom.finite [Fintype H] (a : Atom q s) : s.card ≤ Fintype.card H := by
+  obtain ⟨i,hi⟩ := a.nonempty
+  have no : ∀ t ⊆ s.erase i, t.Nonempty → (∑ j ∈ t, q j) ≠ 0 := by
+    intro t sub ne z
+    have full := a.least t (sub.trans (erase_subset _ _)) ne z
+    exact notMem_erase i s (sub (full.symm ▸ hi))
+  obtain ⟨R,count,_⟩ := distinct_sums no
+  rw [card_erase_add_one hi] at count
+  exact count ▸ card_le_univ R
+
+def Cap (H : Type) [AddCommGroup H] (d : ℕ) : Prop :=
+  ∀ (ι : Type) (s : Finset ι) (q : ι → H), Atom q s → s.card ≤ d
+
+def Attained (H : Type) [AddCommGroup H] (d : ℕ) : Prop :=
+  ∃ (ι : Type) (s : Finset ι) (q : ι → H), Atom q s ∧ s.card = d
+
+theorem cardinal_cap (H : Type) [AddCommGroup H] [Fintype H] : Cap H (Fintype.card H) :=
+  fun _ _ _ a => a.finite
+
+theorem cyclic_cap (d : ℕ) [NeZero d] : Cap (ZMod d) d := by
+  have h := cardinal_cap (ZMod d)
+  rwa [ZMod.card] at h
+
+theorem cyclic_attained (d : ℕ) [NeZero d] : Attained (ZMod d) d := by
+  have hd : 0 < d := Nat.pos_of_ne_zero (NeZero.ne d)
+  refine ⟨ℕ,range d,fun _ => 1,⟨⟨0,mem_range.mpr hd⟩,?_,?_⟩,card_range d⟩
+  · rw [sum_const,card_range,nsmul_eq_mul,mul_one,ZMod.natCast_eq_zero_iff]
+  · intro t sub ne z
+    rw [sum_const,nsmul_eq_mul,mul_one,ZMod.natCast_eq_zero_iff] at z
+    apply eq_of_subset_of_card_le sub
+    rw [card_range]
+    exact Nat.le_of_dvd (card_pos.mpr ne) z
+
+end
+
+end QuotaMoves
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι : Type*} {s t A B : Finset ι} {w : ι → Point} {g : ι → ℤ}
+variable {V : Point}
+
+structure Frame (V : Point) where
+  d : ℕ
+  pos : 0 < d
+  a : ℤ
+  b : ℤ
+  u : ℤ
+  v : ℤ
+  unit : a*u+b*v = 1
+  first : V.1 = d*u
+  last : V.2 = d*v
+
+theorem frame_exists (V : Point) (h : V ≠ 0) : Nonempty (Frame V) := by
+  let d := V.1.gcd V.2
+  have n : 0 < d := by
+    apply Nat.pos_of_ne_zero
+    intro z
+    obtain ⟨x,y⟩ := Int.gcd_eq_zero_iff.mp z
+    exact h (Prod.ext x y)
+  obtain ⟨u,e⟩ := Int.gcd_dvd_left V.1 V.2
+  obtain ⟨v,f⟩ := Int.gcd_dvd_right V.1 V.2
+  refine ⟨⟨d,n,V.1.gcdA V.2,V.1.gcdB V.2,u,v,?_,e,f⟩⟩
+  apply mul_left_cancel₀ (Int.ofNat_ne_zero.mpr n.ne')
+  calc
+    _ = (d*u)*V.1.gcdA V.2+(d*v)*V.1.gcdB V.2 := by ring
+    _ = V.1*V.1.gcdA V.2+V.2*V.1.gcdB V.2 := by
+      exact congrArg₂ (·+·) (congrArg (·*V.1.gcdA V.2) e.symm)
+        (congrArg (·*V.1.gcdB V.2) f.symm)
+    _ = _ := by rw [← Int.gcd_eq_gcd_ab,mul_one]
+
+namespace Frame
+
+variable (F : Frame V)
+
+def x (z : Point) := F.a*z.1+F.b*z.2
+def y (z : Point) := F.u*z.2-F.v*z.1
+
+def proj (w : ι → Point) (i : ι) : ℤ × ZMod F.d := (F.y (w i),F.x (w i))
+
+theorem xV : F.x V = F.d := by
+  unfold x
+  calc
+    _ = F.a*(F.d*F.u)+F.b*(F.d*F.v) :=
+      congrArg₂ (·+·) (congrArg (F.a*·) F.first) (congrArg (F.b*·) F.last)
+    _ = (F.a*F.u+F.b*F.v)*F.d := by ring
+    _ = _ := by rw [F.unit,one_mul]
+
+theorem yV : F.y V = 0 := by
+  unfold y
+  calc
+    _ = F.u*(F.d*F.v)-F.v*(F.d*F.u) :=
+      congrArg₂ (·-·) (congrArg (F.u*·) F.last) (congrArg (F.v*·) F.first)
+    _ = _ := by ring
+
+theorem xsum (w : ι → Point) (s : Finset ι) :
+    F.x (∑ i ∈ s, w i) = ∑ i ∈ s, F.x (w i) := by
+  simp only [x,fst_sum,snd_sum,sum_add_distrib,mul_sum]
+
+theorem ysum (w : ι → Point) (s : Finset ι) :
+    F.y (∑ i ∈ s, w i) = ∑ i ∈ s, F.y (w i) := by
+  simp only [y,fst_sum,snd_sum,sum_sub_distrib,mul_sum]
+
+theorem inverse (z : Point) :
+    z.1 = F.u*F.x z-F.b*F.y z ∧ z.2 = F.v*F.x z+F.a*F.y z := by
+  unfold x y
+  constructor
+  · calc
+      _ = (F.a*F.u+F.b*F.v)*z.1 := by rw [F.unit,one_mul]
+      _ = _ := by ring
+  · calc
+      _ = (F.a*F.u+F.b*F.v)*z.2 := by rw [F.unit,one_mul]
+      _ = _ := by ring
+
+theorem kernel (w : ι → Point) (s : Finset ι) :
+    (∑ i ∈ s, F.proj w i) = 0 ↔ ∃ k : ℤ, (∑ i ∈ s, w i) = k • V := by
+  unfold proj
+  rw [pair_zero,← Int.cast_sum,← F.xsum,← F.ysum,ZMod.intCast_zmod_eq_zero_iff_dvd]
+  generalize (∑ i ∈ s, w i) = z
+  constructor
+  · rintro ⟨hy,k,hx⟩
+    refine ⟨k,Prod.ext ?_ ?_⟩
+    · rw [fst_times]
+      calc
+        _ = F.u*F.x z-F.b*F.y z := (F.inverse z).1
+        _ = k*(F.d*F.u) := by rw [hx,hy]; ring
+        _ = k*V.1 := congrArg (k*·) F.first.symm
+    · rw [snd_times]
+      calc
+        _ = F.v*F.x z+F.a*F.y z := (F.inverse z).2
+        _ = k*(F.d*F.v) := by rw [hx,hy]; ring
+        _ = k*V.2 := congrArg (k*·) F.last.symm
+  · rintro ⟨k,rfl⟩
+    constructor
+    · calc
+        _ = k*F.y V := by simp only [y,fst_times,snd_times]; ring
+        _ = _ := by rw [F.yV,mul_zero]
+    · refine ⟨k,?_⟩
+      calc
+        _ = k*F.x V := by simp only [x,fst_times,snd_times]; ring
+        _ = _ := by rw [F.xV,mul_comm]
+
+end Frame
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι : Type*} {s t A B : Finset ι} {w : ι → Point} {g : ι → ℤ}
+variable {M : ℤ} {V : Point}
+
+def triple (w : ι → Point) (g : ι → ℤ) (i j k : ι) :=
+  area (w i) (w j)*g k - area (w i) (w k)*g j + area (w j) (w k)*g i
+
+def Bound (w : ι → Point) (g : ι → ℤ) (s : Finset ι) (M : ℤ) :=
+  ∀ i ∈ s, ∀ j ∈ s, ∀ k ∈ s, |triple w g i j k| ≤ M
+
+def Spans (w : ι → Point) (s : Finset ι) :=
+  ∃ i ∈ s, ∃ j ∈ s, area (w i) (w j) ≠ 0
+
+theorem Bound.restrict (b : Bound w g s M) (h : t ⊆ s) : Bound w g t M :=
+  fun _ i _ j _ k => b _ (h i) _ (h j) _ (h k)
+
+namespace Frame
+
+variable (F : Frame V)
+
+def test (w : ι → Point) (g : ι → ℤ) (i : ι) : Point := (F.x (w i),g i)
+
+theorem preserve (a b : Point) : F.x a*F.y b-F.x b*F.y a = area a b := by
+  unfold x y
+  calc
+    _ = (F.a*F.u+F.b*F.v)*area a b := by unfold area; ring
+    _ = area a b := by rw [F.unit,one_mul]
+
+theorem extend (b : Bound w g s M) : MinorBound (height (F.proj w)) (F.test w g) s M := by
+  intro i hi j hj k hk
+  have e : vol (height (F.proj w)) (F.test w g) i j k = -triple w g i j k := by
+    rw [triple,← F.preserve,← F.preserve,← F.preserve]
+    simp only [vol,height,proj,test,area]
+    ring
+  rw [e,abs_neg]
+  exact b _ hi _ hj _ hk
+
+theorem nonflat (rank : Spans w s) : Live (F.proj w) s := by
+  obtain ⟨i,hi,j,hj,d⟩ := rank
+  by_contra h
+  have z : ∀ r ∈ s, F.y (w r) = 0 := fun r hr => by_contra fun m => h ⟨r,hr,m⟩
+  apply d
+  rw [← F.preserve,z _ hi,z _ hj,mul_zero,mul_zero,sub_self]
+
+theorem pack (w : ι → Point) (g : ι → ℤ) (s : Finset ι) :
+    (∑ i ∈ s, F.test w g i) = (F.x (∑ i ∈ s, w i),∑ i ∈ s, g i) := by
+  rw [F.xsum]
+  exact sum_pairs s _ _
+
+end Frame
+
+theorem full_bound (a : Atom w s) (rank : Spans w s) (bound : Bound w g s M)
+    (pos : 0 ≤ M) : |∑ i ∈ s, g i| ≤ M := by
+  have nz : ∀ i ∈ s, w i ≠ 0 := by
+    intro i hi z
+    have eq := a.least {i} (singleton_subset_iff.mpr hi) (singleton_nonempty _) (by simp [z])
+    obtain ⟨j,hj,k,hk,d⟩ := rank
+    rw [← eq,mem_singleton] at hj hk
+    exact d (by rw [hj,hk,z]; simp [area])
+  obtain ⟨c⟩ := partition_exists a nz
+  obtain ⟨F⟩ := frame_exists _ c.nz
+  let : NeZero F.d := ⟨F.pos.ne'⟩
+  have d := image_pair c (F.proj w) (fun t _ => F.kernel w t)
+  have live : Live (F.proj w) c.A ∨ Live (F.proj w) c.B := by
+    obtain ⟨i,hi,v⟩ := F.nonflat rank
+    rw [← c.cut.cover] at hi
+    exact (mem_union.mp hi).imp (fun h => ⟨i,h,v⟩) (fun h => ⟨i,h,v⟩)
+  have e := isolated_area d.left d.right d.sep live (F.extend bound) c.cut.left c.cut.right pos
+  have fp : 0 < (F.d : ℤ) := Nat.cast_pos.mpr F.pos
+  have neg : F.x (∑ i ∈ c.B, w i) = -(F.d : ℤ) := by
+    calc
+      _ = -F.x c.V := by rw [c.opposite]; simp only [Frame.x,Prod.fst_neg,Prod.snd_neg]; ring
+      _ = _ := by rw [F.xV]
+  have l : F.x (∑ i ∈ c.A, w i) = F.d := F.xV
+  have val : area (∑ i ∈ c.A, F.test w g i) (∑ i ∈ c.B, F.test w g i) =
+      (F.d : ℤ) * ∑ i ∈ s, g i := by
+    rw [F.pack,F.pack,l,neg,← c.cut.parts g]
+    simp only [area]
+    ring
+  rw [val,abs_mul,abs_of_pos fp,ZMod.card] at e
+  exact le_of_mul_le_mul_left e fp
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+
+namespace QuotaMoves
+
+variable {ι : Type*} {s t : Finset ι} {g : ι → ℤ} {a b : ℤ}
+
+def Free (g : ι → ℤ) (s : Finset ι) : Prop :=
+  ∀ u ⊆ s, u.Nonempty → (∑ i ∈ u, g i) ≠ 0
+
+theorem Free.subset (h : Free g s) (e : t ⊆ s) : Free g t :=
+  fun u sub => h u (sub.trans e)
+
+theorem Free.neg (h : Free g s) : Free (fun i => -g i) s := by
+  intro u sub ne
+  rw [sum_neg_distrib]
+  exact neg_ne_zero.mpr (h u sub ne)
+
+theorem Free.omit (h : Free g s) {i : ι} (hi : i ∈ s) (sub : t ⊆ s.erase i) :
+    (∑ j ∈ t, g j) ≠ (∑ j ∈ s, g j) := by
+  intro e
+  have ts := sub.trans (erase_subset i s)
+  have ne : (s \ t).Nonempty := ⟨i,mem_sdiff.mpr ⟨hi,fun v =>
+    notMem_erase i s (sub v)⟩⟩
+  exact h _ sdiff_subset ne (by have z := sum_sdiff (f := g) ts; omega)
+
+theorem Free.positive_marks (h : Free g s)
+    (lim : ∀ i ∈ s, -b ≤ g i ∧ g i ≤ a)
+    (low : 1-a ≤ ∑ i ∈ s, g i) (high : (∑ i ∈ s, g i) ≤ b-1) :
+    ∃ F ⊆ Icc 1 (b-1), F.card = (s.filter fun i => 0 < g i).card ∧
+      ∀ z ∈ F, ∃ u ⊆ s, (∑ i ∈ u, g i) = z := by
+  induction eqN : s.card using Nat.strong_induction_on generalizing s with
+  | ind len ih =>
+    rcases s.eq_empty_or_nonempty with e|ne
+    · subst s
+      exact ⟨∅,empty_subset _,by simp,by simp⟩
+    let z := ∑ j ∈ s, g j
+    have nz : z ≠ 0 := h s Subset.rfl ne
+    have pick : ∃ i ∈ s, (0 < z ∧ 0 < g i) ∨ (z < 0 ∧ g i < 0) := by
+      rcases lt_or_gt_of_ne nz with hn|hp
+      · obtain ⟨i,hi,k⟩ := exists_lt_of_sum_lt (s := s) (f := g) (g := fun _ => (0 : ℤ))
+          (by simpa only [sum_const_zero] using hn)
+        exact ⟨i,hi,Or.inr ⟨hn,k⟩⟩
+      · obtain ⟨i,hi,k⟩ := exists_lt_of_sum_lt (s := s) (g := g) (f := fun _ => (0 : ℤ))
+          (by simpa only [sum_const_zero] using hp)
+        exact ⟨i,hi,Or.inl ⟨hp,k⟩⟩
+    obtain ⟨i,hi,d⟩ := pick
+    have e := sum_erase_add s g hi
+    have l := lim i hi
+    have less : (s.erase i).card < len := eqN ▸ card_erase_lt_of_mem hi
+    have sub := erase_subset i s
+    change 1-a ≤ z at low
+    change z ≤ b-1 at high
+    change _ + _ = z at e
+    obtain ⟨F,hF,count,realized⟩ := ih _ less (h.subset sub)
+      (fun j hj => lim j (sub hj)) (by omega) (by omega) rfl
+    have keep : ∀ x ∈ F, ∃ u ⊆ s, (∑ j ∈ u, g j) = x := by
+      intro x hx
+      obtain ⟨u,hu,ex⟩ := realized x hx
+      exact ⟨u,hu.trans sub,ex⟩
+    have fresh : z ∉ F := by
+      intro hz
+      obtain ⟨u,hu,ez⟩ := realized z hz
+      exact h.omit hi hu ez
+    have same := insert_erase hi
+    have base : (s.filter fun i => 0 < g i).card =
+        ((insert i (s.erase i)).filter fun i => 0 < g i).card := by rw [same]
+    rw [base,filter_insert]
+    rcases d with ⟨pos,ok⟩|⟨_,neg⟩
+    · refine ⟨insert z F,insert_subset (mem_Icc.mpr ⟨by omega,high⟩) hF,?_,?_⟩
+      · rw [ite_eq_left ok,card_insert_of_notMem fresh,card_insert_of_notMem,count]
+        exact fun u => notMem_erase i s (mem_filter.mp u).1
+      · intro x hx
+        rcases mem_insert.mp hx with rfl|old
+        · exact ⟨s,Subset.rfl,rfl⟩
+        · exact keep x old
+    · rw [ite_eq_right (by omega : ¬0 < g i)]
+      exact ⟨F,hF,count,keep⟩
+
+theorem Free.positives (h : Free g s) (hb : 1 ≤ b)
+    (lim : ∀ i ∈ s, -b ≤ g i ∧ g i ≤ a)
+    (low : 1-a ≤ ∑ i ∈ s, g i) (high : (∑ i ∈ s, g i) ≤ b-1) :
+    ((s.filter fun i => 0 < g i).card : ℤ) ≤ b-1 := by
+  obtain ⟨F,sub,count,_⟩ := h.positive_marks lim low high
+  have le := card_le_card sub
+  rw [Int.card_Icc,count] at le
+  omega
+
+theorem Free.negatives (h : Free g s) (ha : 1 ≤ a)
+    (lim : ∀ i ∈ s, -b ≤ g i ∧ g i ≤ a)
+    (low : 1-a ≤ ∑ i ∈ s, g i) (high : (∑ i ∈ s, g i) ≤ b-1) :
+    ((s.filter fun i => g i < 0).card : ℤ) ≤ a-1 := by
+  have e := h.neg.positives (a := b) ha (fun i hi => by have m := lim i hi; omega)
+    (by rw [sum_neg_distrib]; omega) (by rw [sum_neg_distrib]; omega)
+  simpa only [neg_pos] using e
+
+theorem Free.nonzero (h : Free g s) {i : ι} (hi : i ∈ s) : g i ≠ 0 := by
+  simpa only [sum_singleton] using h {i} (singleton_subset_iff.mpr hi) (singleton_nonempty i)
+
+theorem Free.length (h : Free g s) (ha : 1 ≤ a) (hb : 1 ≤ b)
+    (lim : ∀ i ∈ s, -b ≤ g i ∧ g i ≤ a)
+    (low : 1-a ≤ ∑ i ∈ s, g i) (high : (∑ i ∈ s, g i) ≤ b-1) :
+    (s.card : ℤ) ≤ a+b-2 := by
+  have pos := h.positives hb lim low high
+  have neg := h.negatives ha lim low high
+  have eq : (s.filter fun i => ¬0 < g i) = (s.filter fun i => g i < 0) := by
+    apply filter_congr
+    intro i hi
+    have k := h.nonzero hi
+    omega
+  have count := card_filter_add_card_filter_not (s := s) (fun i => 0 < g i)
+  rw [eq] at count
+  omega
+
+theorem Atom.erase_free (h : Atom g s) {i : ι} (hi : i ∈ s) : Free g (s.erase i) := by
+  intro t ht ne z
+  have eq := h.least t (ht.trans (erase_subset _ _)) ne z
+  exact notMem_erase i s (ht (eq.symm ▸ hi))
+
+theorem Atom.length (h : Atom g s) (ha : 1 ≤ a) (hb : 1 ≤ b)
+    (lim : ∀ i ∈ s, -b ≤ g i ∧ g i ≤ a) : (s.card : ℤ) ≤ a+b := by
+  obtain ⟨i,hi⟩ := h.nonempty
+  have eq := sum_erase_add s g hi
+  rw [h.zero] at eq
+  have free := h.erase_free hi
+  have c := card_erase_add_one hi
+  have d := lim i hi
+  by_cases nonneg : 0 ≤ g i
+  · have le := free.length (a := a+1) (by omega) hb
+      (fun j hj => by have v := lim j (mem_erase.mp hj).2; omega) (by omega) (by omega)
+    omega
+  · have le := free.length (b := b+1) ha (by omega)
+      (fun j hj => by have v := lim j (mem_erase.mp hj).2; omega) (by omega) (by omega)
+    omega
+
+theorem Atom.shorter (h : Atom g s) (ha : 1 ≤ a) (hb : 1 ≤ b)
+    (lim : ∀ i ∈ s, -b ≤ g i ∧ g i ≤ a)
+    (inner : ∃ i ∈ s, -b < g i ∧ g i < a) : (s.card : ℤ) ≤ a+b-1 := by
+  obtain ⟨i,hi,d⟩ := inner
+  have eq := sum_erase_add s g hi
+  rw [h.zero] at eq
+  have le := (h.erase_free hi).length ha hb
+    (fun j hj => lim j (mem_erase.mp hj).2) (by omega) (by omega)
+  have c := card_erase_add_one hi
+  omega
+
+end QuotaMoves
+end
+
+section
+open Finset
+open scoped Classical
+
+namespace QuotaMoves
+
+noncomputable section
+
+variable {ι G : Type*} [AddCommGroup G] {s t : Finset ι} {v : ι → G} {i j : ι}
+
+def fuse (v : ι → G) (i j r : ι) := v r + if r = i then v j else 0
+
+theorem sum_fuse (v : ι → G) (i j : ι) (t : Finset ι) :
+    (∑ r ∈ t, fuse v i j r) = (∑ r ∈ t, v r) + if i ∈ t then v j else 0 := by
+  simp [fuse,sum_add_distrib]
+
+theorem Atom.contract (a : Atom v s) (hi : i ∈ s) (hj : j ∈ s) (d : i ≠ j) :
+    Atom (fuse v i j) (s.erase j) := by
+  have m := mem_erase.mpr ⟨d,hi⟩
+  refine ⟨⟨i,m⟩,?_,?_⟩
+  · rw [sum_fuse,ite_eq_left m,sum_erase_add _ _ hj,a.zero]
+  intro t sub ne z
+  have n : j ∉ t := fun k => notMem_erase j s (sub k)
+  have le := sub.trans (erase_subset _ _)
+  rw [sum_fuse] at z
+  by_cases it : i ∈ t
+  · rw [ite_eq_left it] at z
+    have full := a.least (insert j t) (insert_subset hj le) (insert_nonempty _ _)
+      (by rw [sum_insert n,add_comm,z])
+    exact (erase_insert n).symm.trans (congrArg (fun u : Finset ι => u.erase j) full)
+  · rw [ite_eq_right it,add_zero] at z
+    have eq := a.least _ le ne z
+    exact (n (eq.symm ▸ hj)).elim
+
+variable {g : ι → ℤ}
+
+def up (s : Finset ι) (g : ι → ℤ) := s.filter fun i => 0 < g i
+
+def down (s : Finset ι) (g : ι → ℤ) := s.filter fun i => g i < 0
+
+def weight (s : Finset ι) (g : ι → ℤ) := ∑ i ∈ up s g, g i
+
+theorem up_neg (s : Finset ι) (g : ι → ℤ) :
+    up s (fun i => -g i) = down s g := by simp [up,down]
+
+theorem down_neg (s : Finset ι) (g : ι → ℤ) :
+    down s (fun i => -g i) = up s g := by simp [up,down]
+
+theorem Atom.neg (a : Atom g s) : Atom (fun i => -g i) s := by
+  refine ⟨a.nonempty,by rw [sum_neg_distrib,a.zero,neg_zero],?_⟩
+  intro t h ne z
+  rw [sum_neg_distrib,neg_eq_zero] at z
+  exact a.least t h ne z
+
+theorem Atom.weight_neg (a : Atom g s) :
+    weight s (fun i => -g i) = weight s g := by
+  have split : (∑ i ∈ up s g, g i) + (∑ i ∈ down s g, g i) = 0 := by
+    rw [up,down,sum_filter,sum_filter,← sum_add_distrib]
+    refine Eq.trans ?_ a.zero
+    apply sum_congr rfl
+    intro i _
+    split_ifs <;> omega
+  rw [weight,up_neg,sum_neg_distrib,weight]
+  omega
+
+theorem Atom.single (a : Atom g s) (hi : i ∈ s) (z : g i = 0) : s = {i} :=
+  (a.least {i} (singleton_subset_iff.mpr hi) (singleton_nonempty i)
+    (by rw [sum_singleton,z])).symm
+
+theorem Atom.pair (a : Atom g s) (hi : i ∈ s) (hj : j ∈ s) (d : i ≠ j)
+    (z : g i+g j = 0) : s = {i,j} :=
+  (a.least {i,j} (insert_subset hi (singleton_subset_iff.mpr hj)) (insert_nonempty i _)
+    (by rw [sum_insert (notMem_singleton.mpr d),sum_singleton,z])).symm
+
+theorem Atom.both (a : Atom g s) (nonzero : ∀ i ∈ s, g i ≠ 0) :
+    (up s g).Nonempty ∧ (down s g).Nonempty := by
+  obtain ⟨i,hi⟩ := a.nonempty
+  have pos : ∀ f : ι → ℤ, Atom f s → (∀ j ∈ s, f j ≠ 0) → (up s f).Nonempty := by
+    intro f b nz
+    by_contra bad
+    have neg : ∀ j ∈ s, 0 < -f j := by
+      intro j hj
+      have w := nz j hj
+      have n : ¬0 < f j := fun p => bad ⟨j,mem_filter.mpr ⟨hj,p⟩⟩
+      omega
+    have h := sum_pos' (fun j hj => (neg j hj).le) ⟨i,hi,neg i hi⟩
+    rw [sum_neg_distrib,b.zero,neg_zero] at h
+    exact lt_irrefl _ h
+  refine ⟨pos _ a nonzero,?_⟩
+  rw [← up_neg]
+  exact pos _ a.neg fun j hj => neg_ne_zero.mpr (nonzero j hj)
+
+theorem division (nz : ∀ i ∈ s, g i ≠ 0) :
+    (up s g).card+(down s g).card = s.card := by
+  have e : down s g = s.filter fun i => ¬0 < g i := by
+    apply filter_congr
+    intro i hi
+    have d := nz i hi
+    omega
+  rw [e,up,card_filter_add_card_filter_not]
+
+end
+
+end QuotaMoves
+end
+
+section
+open Finset
+open scoped Classical
+
+namespace QuotaMoves
+
+noncomputable section
+
+variable {ι : Type*} {s : Finset ι} {g : ι → ℤ} {i j : ι}
+
+def MassBound (s : Finset ι) (g : ι → ℤ) :=
+  ((up s g).card : ℤ) * (down s g).card ≤ weight s g
+
+theorem Atom.mass_flip (a : Atom g s) :
+    MassBound s (fun i => -g i) ↔ MassBound s g := by
+  rw [MassBound,MassBound,up_neg,down_neg,a.weight_neg,mul_comm]
+
+theorem fuse_up (hi : i ∈ up s g) (hj : j ∈ down s g) (pos : 0 < g i+g j) :
+    up (s.erase j) (fuse g i j) = up s g := by
+  obtain ⟨ui,pi⟩ := mem_filter.mp hi
+  obtain ⟨uj,pj⟩ := mem_filter.mp hj
+  have d : i ≠ j := by rintro rfl; omega
+  ext r
+  simp only [up,mem_filter,mem_erase]
+  by_cases equal : r = i
+  · subst r
+    simp [ui,d,fuse,pos,pi]
+  · by_cases jr : r = j
+    · subst r
+      simp [show ¬0 < g j by omega]
+    · simp [fuse,equal,jr]
+
+theorem fuse_down (hi : i ∈ up s g) (pos : 0 < g i+g j) :
+    down (s.erase j) (fuse g i j) = (down s g).erase j := by
+  obtain ⟨_,pi⟩ := mem_filter.mp hi
+  ext r
+  simp only [down,mem_filter,mem_erase]
+  by_cases equal : r = i
+  · subst r
+    simp [fuse,show ¬g i < 0 by omega,show ¬g i+g j < 0 by omega]
+  · simp [fuse,equal,and_assoc]
+
+theorem fuse_weight (hi : i ∈ up s g) (hj : j ∈ down s g) (pos : 0 < g i+g j) :
+    weight (s.erase j) (fuse g i j) = weight s g+g j := by
+  rw [weight,fuse_up hi hj pos,sum_fuse,ite_eq_left hi,weight]
+
+theorem Atom.mass_drop (a : Atom g s) (hi : i ∈ up s g) (hj : j ∈ down s g)
+    (pos : 0 < g i+g j) (lowest : ∀ r ∈ down s g, g j ≤ g r)
+    (induct : ∀ t : Finset ι, t.card < s.card → ∀ v : ι → ℤ, Atom v t → MassBound t v) :
+    MassBound s g := by
+  obtain ⟨ui,pi⟩ := mem_filter.mp hi
+  obtain ⟨uj,pj⟩ := mem_filter.mp hj
+  have d : i ≠ j := by rintro rfl; omega
+  have prev := induct _ (card_erase_lt_of_mem uj) _ (a.contract ui uj d)
+  rw [MassBound,fuse_weight hi hj pos,fuse_up hi hj pos,fuse_down hi pos] at prev
+  have count := card_erase_add_one hj
+  have n : (((down s g).erase j).card : ℤ)+1 = ((down s g).card : ℤ) := by omega
+  unfold MassBound
+  by_cases once : (down s g).card = 1
+  · rw [once,Nat.cast_one,mul_one,weight]
+    have le : (∑ _r ∈ up s g, (1:ℤ)) ≤ ∑ r ∈ up s g, g r := by
+      apply sum_le_sum
+      intro r hr
+      exact (mem_filter.mp hr).2
+    simpa using le
+  · have bound : weight s g ≤ ((down s g).card : ℤ)*(-g j) := by
+      rw [← a.weight_neg,weight,up_neg]
+      calc
+        _ ≤ ∑ _r ∈ down s g, -g j :=
+          sum_le_sum fun r hr => neg_le_neg (lowest r hr)
+        _ = _ := by simp
+    have nz : 0 < (((down s g).erase j).card : ℤ) := by omega
+    have cap : ((up s g).card : ℤ) ≤ -g j := by
+      rw [← n] at bound
+      apply le_of_mul_le_mul_right _ nz
+      nlinarith only [prev,bound]
+    rw [← n,mul_add,mul_one]
+    omega
+
+theorem Atom.mass (a : Atom g s) : MassBound s g := by
+  induction eqN : s.card using Nat.strong_induction_on generalizing s g with
+  | ind n ih =>
+    by_cases nz : ∀ i ∈ s, g i ≠ 0
+    · obtain ⟨lo,hi⟩ := a.both nz
+      obtain ⟨i,ui,hp⟩ := exists_max_image _ g lo
+      obtain ⟨j,dj,hn⟩ := exists_min_image _ g hi
+      have recStep : ∀ t : Finset ι, t.card < s.card → ∀ v : ι → ℤ, Atom v t → MassBound t v :=
+        fun t smaller _ m => ih _ (smaller.trans_eq eqN) m rfl
+      rcases lt_trichotomy (g i+g j) 0 with neg|e|pos
+      · apply a.mass_flip.mp
+        exact a.neg.mass_drop (i := j) (j := i) (by rw [up_neg]; exact dj)
+          (by rw [down_neg]; exact ui) (by omega)
+          (by rw [down_neg]; exact fun r hr => neg_le_neg (hp r hr)) recStep
+      · obtain ⟨u,p⟩ := mem_filter.mp ui
+        obtain ⟨v,q⟩ := mem_filter.mp dj
+        have d : i ≠ j := by rintro rfl; omega
+        have full := a.pair u v d e
+        rw [full,MassBound,weight]
+        simp [up,down,filter_insert,filter_singleton,p,q,show ¬g i < 0 by omega,show ¬0 < g j by omega]
+        omega
+      · exact a.mass_drop ui dj pos hn recStep
+    · push Not at nz
+      obtain ⟨i,hi,z⟩ := nz
+      rw [a.single hi z]
+      simp [MassBound,weight,up,down,filter_singleton,z]
+
+end
+
+end QuotaMoves
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι : Type*} {s t A B : Finset ι} {w : ι → Point} {g : ι → ℤ}
+variable {M : ℤ} {y : ι → ℤ}
+
+theorem scalar_bound (a : Atom y s) (nz : ∀ i ∈ s, y i ≠ 0)
+    (b : ∀ i ∈ s, ∀ j ∈ s, |cross y g (i,j)| ≤ M) (pos : 0 ≤ M) :
+    |∑ i ∈ s, g i| ≤ M := by
+  have c : Cut s (up s y) (down s y) := by
+    constructor
+    · ext i
+      simp only [up,down,mem_union,mem_filter]
+      by_cases hi : i ∈ s
+      · have := nz i hi
+        simp [hi]
+        omega
+      · simp [hi]
+    · intro t l r i hi
+      have p := (mem_filter.mp (l hi)).2
+      have n := (mem_filter.mp (r hi)).2
+      exact (p.not_ge n.le).elim
+  have m := a.mass
+  have p : 0 < weight s y :=
+    sum_pos (fun _ hi => (mem_filter.mp hi).2) (a.both nz).1
+  have f := c.parts y
+  rw [a.zero] at f
+  have r : (∑ i ∈ down s y, y i) = -weight s y := eq_neg_of_add_eq_zero_right f
+  have e := cross_sum c (show (∑ i ∈ up s y, y i) = weight s y by rfl) r g
+  apply le_of_mul_le_mul_left _ p
+  rw [← abs_of_pos p,← abs_mul,← e,abs_of_pos p]
+  calc
+    _ ≤ ∑ x ∈ up s y ×ˢ down s y, |cross y g x| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _x ∈ up s y ×ˢ down s y, M :=
+      sum_le_sum fun _ h => b _ (c.left (mem_product.mp h).1) _ (c.right (mem_product.mp h).2)
+    _ = ((up s y).card : ℤ)*(down s y).card*M := by simp [card_product]
+    _ ≤ _ := mul_le_mul_of_nonneg_right m pos
+
+theorem eliminate (u v z : Point) (d : area u v ≠ 0) (a : area z u = 0)
+    (b : area z v = 0) : z = 0 := by
+  apply Prod.ext
+  · apply mul_left_cancel₀ d
+    calc
+      _ = u.1*area z v - v.1*area z u := by unfold area; ring
+      _ = _ := by simp [a,b]
+  · apply mul_left_cancel₀ d
+    calc
+      _ = u.2*area z v - v.2*area z u := by unfold area; ring
+      _ = _ := by simp [a,b]
+
+theorem projection (a : Atom w s) (flat : ¬ Spans w s) {i : ι} (hi : i ∈ s)
+    {v : Point} (d : area (w i) v ≠ 0) :
+    Atom (fun j => area (w j) v) s ∧ ∀ j ∈ s, area (w j) v ≠ 0 := by
+  have z : ∀ t ⊆ s, area (∑ j ∈ t, w j) (w i) = 0 := by
+    intro t sub
+    rw [area_sum]
+    exact sum_eq_zero fun j hj => by_contra fun e => flat ⟨j,sub hj,i,hi,e⟩
+  have scalar : Atom (fun j => area (w j) v) s := by
+    refine ⟨a.nonempty,?_,?_⟩
+    · rw [← area_sum,a.zero]
+      simp [area]
+    intro t sub ne h
+    rw [← area_sum] at h
+    exact a.least _ sub ne (eliminate _ _ _ d (z t sub) h)
+  refine ⟨scalar,fun j hj e => ?_⟩
+  have eq := scalar.single hj e
+  rw [eq,mem_singleton] at hi
+  exact d (hi.symm ▸ e)
+
+theorem line_bound (a : Atom w s) (flat : ¬ Spans w s) {i : ι} (hi : i ∈ s)
+    {v : Point} (d : area (w i) v ≠ 0)
+    (b : ∀ j ∈ s, ∀ k ∈ s, |area (w j) v*g k-area (w k) v*g j| ≤ M)
+    (pos : 0 ≤ M) : |∑ i ∈ s, g i| ≤ M := by
+  obtain ⟨scalar,nz⟩ := projection a flat hi d
+  exact scalar_bound scalar nz b pos
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι : Type*} {s t A B : Finset ι} {w : ι → Point} {g : ι → ℤ}
+variable {M : ℤ}
+
+theorem transverse (rank : Spans w t) {z : Point} (nz : z ≠ 0) :
+    ∃ j ∈ t, area z (w j) ≠ 0 := by
+  obtain ⟨j,hj,k,hk,d⟩ := rank
+  by_contra h
+  push Not at h
+  exact nz (eliminate _ _ _ d (h _ hj) (h _ hk))
+
+theorem zero_column (a : Atom w s) {i : ι} (hi : i ∈ s) (z : w i = 0) : s = {i} :=
+  (a.least _ (singleton_subset_iff.mpr hi) (singleton_nonempty i) (by rw [sum_singleton,z])).symm
+
+theorem ambient_bound (a : Atom w s) (sub : s ⊆ t) (rank : Spans w t)
+    (b : Bound w g t M) (pos : 0 ≤ M) : |∑ i ∈ s, g i| ≤ M := by
+  by_cases full : Spans w s
+  · exact full_bound a full (b.restrict sub) pos
+  obtain ⟨i,hi⟩ := a.nonempty
+  by_cases z : w i = 0
+  · obtain ⟨j,hj,k,hk,d⟩ := rank
+    have h := b _ (sub hi) _ hj _ hk
+    have e : triple w g i j k = area (w j) (w k)*g i := by simp [triple,z,area]
+    rw [e,abs_mul] at h
+    rw [zero_column a hi z,sum_singleton]
+    exact (le_mul_of_one_le_left (abs_nonneg _) (show 1 ≤ |area (w j) (w k)| from
+      abs_pos.mpr d)).trans h
+  obtain ⟨k,hk,d⟩ := transverse rank z
+  apply line_bound a full hi d _ pos
+  intro j hj r hr
+  have e : area (w j) (w r) = 0 := by_contra fun h => full ⟨j,hj,r,hr,h⟩
+  have l := b _ (sub hj) _ (sub hr) _ hk
+  have same : triple w g j r k = -(area (w j) (w k)*g r - area (w r) (w k)*g j) := by
+    rw [triple,e]
+    ring
+  rwa [same,abs_neg] at l
+
+structure Padded (w : ι → Point) (g : ι → ℤ) (s : Finset ι) (M : ℤ) : Prop where
+  single : ∀ i ∈ s, |g i| ≤ M
+  row1 : ∀ i ∈ s, ∀ j ∈ s, |(w i).1*g j-(w j).1*g i| ≤ M
+  row2 : ∀ i ∈ s, ∀ j ∈ s, |(w i).2*g j-(w j).2*g i| ≤ M
+  minor : Bound w g s M
+
+theorem padded_bound (a : Atom w s) (b : Padded w g s M) : |∑ i ∈ s, g i| ≤ M := by
+  obtain ⟨i,hi⟩ := a.nonempty
+  have pos := (abs_nonneg _).trans (b.single i hi)
+  by_cases full : Spans w s
+  · exact full_bound a full b.minor pos
+  by_cases x : (w i).1 ≠ 0
+  · have d : area (w i) (0,1) ≠ 0 := by simpa [area] using x
+    apply line_bound a full hi d _ pos
+    intro j hj k hk
+    simpa [area] using b.row1 _ hj _ hk
+  by_cases y : (w i).2 ≠ 0
+  · have d : area (w i) (-1,0) ≠ 0 := by simpa [area] using y
+    apply line_bound a full hi d _ pos
+    intro j hj k hk
+    simpa [area] using b.row2 _ hj _ hk
+  have z : w i = 0 := Prod.ext (not_ne_iff.mp x) (not_ne_iff.mp y)
+  rw [zero_column a hi z,sum_singleton]
+  exact b.single i hi
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι : Type*} {s t A B : Finset ι} {w : ι → Point} {g : ι → ℤ}
+variable {D : ℤ}
+
+def Common (w : ι → Point) (s : Finset ι) (D : ℤ) :=
+  ∀ i ∈ s, ∀ j ∈ s, D ∣ area (w i) (w j)
+
+def Suitable (w : ι → Point) (s : Finset ι) (D : ℤ) (z : Point) :=
+  ∀ j ∈ s, D ∣ area z (w j)
+
+theorem choose_short (w : ι → Point) (s : Finset ι) (h : 0 < D) :
+    ∃ z : Point, 0 < z.1 ∧ Suitable w s D z ∧
+      ∀ v : Point, 0 < v.1 → Suitable w s D v → z.1 ≤ v.1 := by
+  let P := fun n : ℕ => ∃ z : Point, 0 < z.1 ∧ Suitable w s D z ∧ z.1.toNat = n
+  have e : ∃ n, P n := by
+    refine ⟨D.toNat,(D,0),h,?_,rfl⟩
+    intro j _
+    simp [area]
+  obtain ⟨z,a,b,c⟩ := Nat.find_spec e
+  refine ⟨z,a,b,fun v d f => ?_⟩
+  have q := Nat.find_min' e (show P v.1.toNat from ⟨v,d,f,rfl⟩)
+  omega
+
+structure Scale (w : ι → Point) (s : Finset ι) (D : ℤ) where
+  z : Point
+  first : 0 < z.1
+  pos : 0 < D
+  coord : ∀ i ∈ s, z.1 ∣ (w i).1
+  det : Suitable w s D z
+
+theorem scale_exists (h : 0 < D) (b : Common w s D) : Nonempty (Scale w s D) := by
+  obtain ⟨z,p,a,least⟩ := choose_short w s h
+  refine ⟨⟨z,p,h,?_,a⟩⟩
+  intro i hi
+  let k := (w i).1 / z.1
+  let v := w i - k • z
+  have d : Suitable w s D v := by
+    intro j hj
+    have e : area v (w j) = area (w i) (w j)-k*area z (w j) := by
+      simp only [area,v,Prod.fst_sub,Prod.snd_sub,fst_times,snd_times]
+      ring
+    rw [e]
+    exact dvd_sub (b i hi j hj) (dvd_mul_of_dvd_right (a j hj) _)
+  have f : v.1 = (w i).1 % z.1 := by
+    unfold v k
+    rw [Prod.fst_sub,fst_times,mul_comm]
+    have := Int.emod_add_mul_ediv (w i).1 z.1
+    omega
+  have u := Int.emod_lt_of_pos (w i).1 p
+  have l := Int.emod_nonneg (w i).1 p.ne'
+  rw [Int.dvd_iff_emod_eq_zero]
+  by_contra n
+  exact (least v (by omega) d).not_gt (by omega)
+
+namespace Scale
+
+variable (F : Scale w s D)
+
+def new (i : ι) : Point := ((w i).1/F.z.1,area F.z (w i)/D)
+
+theorem x {i : ι} (h : i ∈ s) : F.z.1*(F.new i).1 = (w i).1 :=
+  Int.mul_ediv_cancel' (F.coord i h)
+
+theorem y {i : ι} (h : i ∈ s) : D*(F.new i).2 = area F.z (w i) :=
+  Int.mul_ediv_cancel' (F.det i h)
+
+theorem ratio {i j : ι} (l : i ∈ s) (r : j ∈ s) :
+    D*area (F.new i) (F.new j) = area (w i) (w j) := by
+  apply mul_left_cancel₀ F.first.ne'
+  calc
+    _ = (F.z.1*(F.new i).1)*(D*(F.new j).2) -
+        (F.z.1*(F.new j).1)*(D*(F.new i).2) := by unfold area; ring
+    _ = _ := by rw [F.x l,F.x r,F.y l,F.y r]; unfold area; ring
+
+theorem zero (sub : t ⊆ s) : (∑ i ∈ t, F.new i) = 0 ↔ (∑ i ∈ t, w i) = 0 := by
+  have l : F.z.1*(∑ i ∈ t, F.new i).1 = (∑ i ∈ t, w i).1 := by
+    rw [fst_sum,fst_sum,mul_sum]
+    exact sum_congr rfl fun i hi => F.x (sub hi)
+  have r : D*(∑ i ∈ t, F.new i).2 = area F.z (∑ i ∈ t, w i) := by
+    rw [snd_sum,mul_sum,area_swap,area_sum,← sum_neg_distrib]
+    exact sum_congr rfl fun i hi => (F.y (sub hi)).trans (area_swap _ _)
+  generalize (∑ i ∈ t, F.new i) = u at l r ⊢
+  generalize (∑ i ∈ t, w i) = v at l r ⊢
+  constructor
+  · rintro rfl
+    have e : v.1 = 0 := l.symm.trans (by simp)
+    have f : F.z.1*v.2 = 0 := by simpa [area,e] using r.symm
+    exact Prod.ext e ((mul_eq_zero.mp f).resolve_left F.first.ne')
+  · rintro rfl
+    have e : F.z.1*u.1 = 0 := l
+    have f : D*u.2 = 0 := by simpa [area] using r
+    exact Prod.ext ((mul_eq_zero.mp e).resolve_left F.first.ne')
+      ((mul_eq_zero.mp f).resolve_left F.pos.ne')
+
+theorem lift_atom (a : Atom w t) (sub : t ⊆ s) : Atom F.new t :=
+  ⟨a.nonempty,(F.zero sub).mpr a.zero,
+    fun r l ne e => a.least r l ne ((F.zero (l.trans sub)).mp e)⟩
+
+theorem lift_rank (rank : Spans w s) : Spans F.new s := by
+  obtain ⟨i,hi,j,hj,d⟩ := rank
+  refine ⟨i,hi,j,hj,fun e => d ?_⟩
+  rw [← F.ratio hi hj,e,mul_zero]
+
+end Scale
+
+end
+
+end QuotaPlane
+end
+
+section
+open Finset
+open scoped Classical
+open QuotaMoves
+
+namespace QuotaPlane
+
+noncomputable section
+
+variable {ι : Type*} {s t A B : Finset ι} {w : ι → Point} {g : ι → ℤ}
+variable {D M : ℤ}
+
+theorem Scale.price (F : Scale w s D) (b : Bound w g s M) :
+    Bound F.new (fun i => D*g i) s M := by
+  intro i hi j hj k hk
+  have eq : triple F.new (fun i => D*g i) i j k = triple w g i j k := by
+    rw [triple,triple,← F.ratio hi hj,← F.ratio hi hk,← F.ratio hj hk]
+    ring
+  rw [eq]
+  exact b i hi j hj k hk
+
+theorem divisor_bound (a : Atom w t) (sub : t ⊆ s) (rank : Spans w s)
+    (h : 0 < D) (d : Common w s D) (b : Bound w g s M) :
+    D*|∑ i ∈ t, g i| ≤ M := by
+  obtain ⟨F⟩ := scale_exists h d
+  obtain ⟨i,hi⟩ := a.nonempty
+  have l := sub hi
+  have pos := (abs_nonneg _).trans (b i l i l i l)
+  have e := ambient_bound (F.lift_atom a sub) sub (F.lift_rank rank) (F.price b) pos
+  rwa [← mul_sum,abs_mul,abs_of_pos h] at e
+
+def divisor (w : ι → Point) (s : Finset ι) : ℕ :=
+  (s ×ˢ s).gcd fun x => (area (w x.1) (w x.2)).natAbs
+
+theorem common_divisor (w : ι → Point) (s : Finset ι) : Common w s (divisor w s) := by
+  intro i hi j hj
+  rw [Int.natCast_dvd]
+  exact gcd_dvd (s := s ×ˢ s) (b := (i,j)) (f := fun x => (area (w x.1) (w x.2)).natAbs) (mem_product.mpr ⟨hi,hj⟩)
+
+theorem positive_divisor (rank : Spans w s) : 0 < (divisor w s : ℤ) := by
+  obtain ⟨i,hi,j,hj,d⟩ := rank
+  have q := common_divisor w s _ hi _ hj
+  by_contra! e
+  rw [show (divisor w s : ℤ) = 0 by omega,zero_dvd_iff] at q
+  exact d q
+
+theorem determinant_bound (a : Atom w t) (sub : t ⊆ s) (rank : Spans w s)
+    (b : Bound w g s M) : (divisor w s : ℤ)*|∑ i ∈ t, g i| ≤ M :=
+  divisor_bound a sub rank (positive_divisor rank) (common_divisor w s) b
+
+end
+
+end QuotaPlane
+end
+
+theorem Conjectures.Goldbach.PrimitiveGainDivisor :
+  (by
+  classical
+  exact ∀ (ι : Type) (s t : Finset ι) (w : ι → ℤ × ℤ) (g : ι → ℤ) (M : ℤ),
+    let D := fun i j => (w i).1*(w j).2 - (w i).2*(w j).1
+    t.Nonempty → (∑ i ∈ t, w i) = 0 →
+    (∀ a ⊆ t, a.Nonempty → (∑ i ∈ a, w i) = 0 → a = t) →
+    t ⊆ s → (∃ i ∈ s, ∃ j ∈ s, D i j ≠ 0) →
+    (∀ i ∈ s, ∀ j ∈ s, ∀ k ∈ s, |D i j*g k - D i k*g j + D j k*g i| ≤ M) →
+    (((s ×ˢ s).gcd (fun z => (D z.1 z.2).natAbs) : ℕ) : ℤ) * |∑ i ∈ t, g i| ≤ M) := by
+  classical
+  intro ι s t w g M D ne z small sub rank bound
+  exact QuotaPlane.determinant_bound (w:=w) (s:=s) (g:=g) (M:=M) ⟨ne,z,small⟩ sub rank bound
