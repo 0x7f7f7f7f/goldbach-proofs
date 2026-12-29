@@ -35,14 +35,35 @@ def compatible_base(read, original, current, root):
     return True
 
 
+def valid_module(name):
+    """Basic shape only. Independent review checks the mathematical meaning."""
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Z][A-Za-z0-9]{2,79}", name):
+        return False
+    return bool(re.search(r"[a-z].*[a-z]", name)) and not re.fullmatch(
+        r"(?i)(?:test|temp|tmp|demo|example|foo|bar|baz|newfolder|folder|file|module|proof|"
+        r"task|solution|submission|contributor[s]?|main|basic|untitled|placeholder|todo|aux|con|nul|prn)[0-9]*", name)
+
+
+def target_parts(target):
+    # The workflow's directory input is an exact .lean file or a slash-terminated folder.
+    match = re.fullmatch(r"(lean/Conjectures/[A-Za-z][A-Za-z0-9_]*)/([A-Za-z0-9]+)(?:\.lean|/)", target)
+    demand(match and valid_module(match[2]), "invalid submission root")
+    return match[1], match[2]
+
+
+def check_unused(target, names):
+    _, module = target_parts(target)
+    demand({module.casefold(), module.casefold()+".lean"}.isdisjoint(n.casefold() for n in names),
+           "module already exists")
+
+
 def check_review(pr, reviews, checks, *, app_id, head, base, directory, read=None):
     demand(pr["state"] == "open" and not pr["draft"], "PR must be open for review")
     demand(pr["base"]["ref"] == "main" and pr["head"]["sha"] == head, "stale head or target")
-    demand(re.fullmatch(r"lean/Conjectures/[A-Za-z][A-Za-z0-9_]*/Contributors/[A-Za-z][A-Za-z0-9_]*/S[0-9]{6,}/", directory),
-           "invalid submission root")
+    root, _ = target_parts(directory)
     if pr["base"]["sha"] != base:
         demand(read is not None and compatible_base(read, base, pr["base"]["sha"],
-                                                    directory.split("/Contributors/")[0]), "stale base")
+                                                    root), "stale base")
     latest = {}
     for review in sorted(reviews, key=lambda r: (r.get("submitted_at") or "", r["id"])):
         if review["user"]["id"] == pr["user"]["id"]:
@@ -64,11 +85,15 @@ def check_review(pr, reviews, checks, *, app_id, head, base, directory, read=Non
 
 
 def inventory(entries, directory):
+    target_parts(directory)
     modules = []
     for mode, status, path in entries:
         demand(mode == "100644" and status == "A", "changes must add regular files only")
-        demand(re.fullmatch(re.escape(directory) + r"(?:[A-Za-z][A-Za-z0-9_]*/)*[A-Za-z][A-Za-z0-9_]*\.lean", path),
-               "file outside assigned submission directory")
+        if directory.endswith("/"):
+            demand(re.fullmatch(re.escape(directory) + r"(?:[A-Za-z][A-Za-z0-9_]*/)*[A-Za-z][A-Za-z0-9_]*\.lean", path),
+                   "file outside assigned submission directory")
+        else:
+            demand(path == directory, "expected exactly the assigned Lean file")
         modules.append(path[5:-5].replace("/", "."))
     demand(modules and len({m.casefold() for m in modules}) == len(modules), "empty or ambiguous submission")
     return sorted(modules)
@@ -121,7 +146,9 @@ def check_live():
                  head=head, base=base, directory=folder, read=read)
     if "--inventory" in sys.argv:
         demand(git("rev-parse", "HEAD") == base, "runner is not at base")
-        demand(not git("ls-tree", "-r", "--name-only", base, "--", folder), "directory already exists")
+        root, _ = target_parts(folder)
+        names = subprocess.check_output(["git", "ls-tree", "--name-only", "-z", base, "--", root+"/"])
+        check_unused(folder, [name.decode().rsplit("/", 1)[-1] for name in names.split(b"\0")])
         modules = inventory(changed(base, head), folder)
         demand(len(modules) == pr["changed_files"], "incomplete diff")
         def source(module):

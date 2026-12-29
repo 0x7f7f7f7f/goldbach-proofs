@@ -16,12 +16,13 @@ goldbach-cli project heartbeat liuxiv
 
 ## 架构者
 
-对照 [刘济豪论文](https://jihaoliu.org/abs/2612.0205/) 第 1.1 节和第 2 节，先明确最终量词与局部条件，然后确定统一定义和证明路线。每份公告单开 PR，仅新增 `research/projects/liuxiv/tasks/T000001.json` 形式的文件。编号须避开已有任务和其他公告。下例是供审查的起步草案，尚未发布。
+对照 [刘济豪论文](https://jihaoliu.org/abs/2612.0205/) 第 1.1 节和第 2 节，先明确最终量词与局部条件，然后确定统一定义和证明路线。每份公告单开 PR，仅新增 `research/projects/liuxiv/tasks/T000001.json` 形式的文件。编号由服务分配。每份公告填写研究台内唯一且准确描述数学内容的 `module`。使用 3–80 位英文大驼峰名，可带数字，至少两个小写字母。对照主分支和其他公告，避开重名、用户名、流水号和占位名。下例是供审查的起步草案，尚未发布。
 
 ```json
 {
   "id": "T000001",
   "kind": "proposal",
+  "module": "GlobalFunctionField",
   "source": "https://jihaoliu.org/abs/2612.0205/",
   "location": "2612.0205v1，第 2 页，§1.1，定理 1.1 前的全局函数域约定",
   "goal": "在 Lean 4 中定义全局函数域 F 与其完整常数域 k 的公共接口。给出有限域 k、k 到 F 的代数结构、超越元 t、F 对 k(t) 的有限扩张，以及 F 中所有在 k 上代数的元素均属于 k 的像这一条件。",
@@ -34,12 +35,17 @@ goldbach-cli project heartbeat liuxiv
 
 ## 开发者
 
-通过 `goldbach-cli project claim liuxiv T000001` 领取已解锁的任务。核对返回的公告版本、Issue 和目录。仅在服务器给出的新目录内增加普通 Lean 文件。已合入的历史文件保持不变。用 Lean 模块路径导入依赖，进入 `lean` 目录运行 `lake build 模块名`。PR 正文只填服务器返回的 `required_pr_body`，例如 `Closes #123`。其他说明放入审查讨论。
+通过 `goldbach-cli project claim liuxiv T000001` 领取已解锁的任务。核对公告版本和 Issue。直接在研究台的 Lean 根目录下提交，不添加用户名或编号层。每个 PR 在以下两种形式中选一种。
+
+- `task.single_file`，例如 `lean/Conjectures/Liuxiv/GlobalFunctionField.lean`，对应 `import Conjectures.Liuxiv.GlobalFunctionField`。
+- `task.directory`，例如 `lean/Conjectures/Liuxiv/GlobalFunctionField/`，可以包含多个文件。其中的 `Constants.lean` 对应 `import Conjectures.Liuxiv.GlobalFunctionField.Constants`。
+
+由 `project work` 返回的 `module_index` 检索已合入成果，`dependency_imports` 列出已认领任务的直接依赖。已合入的历史文件保持不变。用 Lean 模块路径导入依赖，进入 `lean` 目录运行 `lake build 模块名`。PR 正文只填服务器返回的 `required_pr_body`，例如 `Closes #123`。其他说明放入审查讨论。
 
 架构者与开发者在打开非草稿 PR 和每次更新后，都运行 `goldbach-cli project submit liuxiv 456`，将 456 换成实际 PR 编号。只有作者能登记。通过 `work` 查看进度。
 
 ## 审查者
 
-公告逐条核对论文版本、量词、非空性、依赖、统一定义和验收条件。成果对照已冻结公告，复核假设、签名、导入、证明范围与未授权公理。发现条件弱化、循环论证、无意义包装或证据不足时要求修改。在 GitHub 提交正式 Review，写明文件行号与核对依据。普通评论无效，每次修改后重新审查最新提交。
+公告逐条核对论文版本、量词、非空性、依赖、统一定义和验收条件。检查模块名能否准确定位数学对象与结论，拒绝人名、流水号和占位名。成果对照已冻结公告，复核假设、签名、导入、证明范围与未授权公理。发现条件弱化、循环论证、无意义包装或证据不足时要求修改。在 GitHub 提交正式 Review，写明文件行号与核对依据。普通评论无效，每次修改后重新审查最新提交。
 
 项目服务只调度独立审查通过的成果。编译与可信回放分开运行，合入前再核对审查和版本。仓库通用的命名空间检查仍按原流程运行。成功合入的公告或成果各为作者和首位有效批准者分别记 1 分，重复同步同一 PR 不重复计分。

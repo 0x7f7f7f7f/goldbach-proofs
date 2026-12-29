@@ -1,10 +1,10 @@
 import unittest
-from preflight import check_review, dependencies, inventory
+from preflight import check_review, check_unused, dependencies, inventory
 
 
 class GateTest(unittest.TestCase):
     def setUp(self):
-        self.path = "lean/Conjectures/Sample/Contributors/Alice/S000001/"
+        self.path = "lean/Conjectures/Sample/GlobalFunctionField/"
         self.pr = dict(number=8, base=dict(sha="base", ref="main"), head=dict(sha="head"),
                        draft=False, state="open", user=dict(id=1))
         self.review = dict(id=11, user=dict(id=2), state="APPROVED", commit_id="head")
@@ -68,9 +68,31 @@ class GateTest(unittest.TestCase):
             check_review(self.pr, [later, self.review], [self.run],
                          app_id="4", head="head", base="base", directory=self.path)
 
+    def test_single_lean_file_and_name_guard(self):
+        old = self.path
+        self.path = old.rstrip("/")+".lean"
+        with self.assertRaisesRegex(ValueError, "different PR or directory"):
+            self.gate()
+        self.run["external_id"] = self.run["external_id"].replace(old, self.path)
+        self.gate()
+        row = ("100644", "A", self.path)
+        self.assertEqual(inventory([row], self.path), ["Conjectures.Sample.GlobalFunctionField"])
+        for path in (old, self.path):
+            check_unused(path, ["Other.lean", "OtherFolder"])
+            for name in ("globalfunctionfield.lean", "GlobalFunctionField"):
+                with self.assertRaisesRegex(ValueError, "already exists"):
+                    check_unused(path, [name])
+            with self.assertRaises(ValueError):
+                inventory([row, ("100644", "A", old+"Basic.lean")], path)
+        for suffix in ("S000001/", "Contributors/Alice/Field/", "User/Field.lean", "Proof42.lean",
+                       "Test/", "Tmp.lean", "../Field.lean", "Field.lean/"):
+            self.path = "lean/Conjectures/Sample/" + suffix
+            with self.assertRaisesRegex(ValueError, "invalid submission root"):
+                self.gate()
+
     def test_inventory(self):
         good = ("100644", "A", self.path+"Main.lean")
-        self.assertEqual(inventory([good], self.path), ["Conjectures.Sample.Contributors.Alice.S000001.Main"])
+        self.assertEqual(inventory([good], self.path), ["Conjectures.Sample.GlobalFunctionField.Main"])
         for row in [("120000","A",good[2]), ("100644","M",good[2]),
                     ("100644","A",self.path+"../Other.lean"), ("100644","A","lean/Other.lean")]:
             with self.assertRaises(ValueError):
