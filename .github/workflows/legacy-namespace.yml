@@ -6,12 +6,16 @@ on:
     paths:
       - 'lean/**'
       - 'research/**'
+      - '!research/projects/**'
+      - '!lean/Conjectures/Liuxiv/**'
       - '.github/workflows/legacy-namespace.yml'
   push:
     branches: [main]
     paths:
       - 'lean/**'
       - 'research/**'
+      - '!research/projects/**'
+      - '!lean/Conjectures/Liuxiv/**'
       - '.github/workflows/legacy-namespace.yml'
 
 permissions:
