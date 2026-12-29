@@ -1,0 +1,20 @@
+import Conjectures.TriangleLogSaving.Rt02.NegCore
+import Conjectures.TriangleLogSaving.Rt02.NegB169_2324T0
+import Conjectures.TriangleLogSaving.Rt02.NegB169_2324T1
+
+namespace RTTwoNeg
+open RQTenRefine RQTenData
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 48000000 in
+def node169_2324 : Tree :=
+(.choose 109 0x8d208ca0c8d83016bc531a12dd10dc108710d8cf148f144f138f130fa1cea18ea00e9f4ed74dd68dd64dd5cdd54dd4cd708c6ecc7d0b7b0b7a8b4a8b4a4b49cb498b490b478b46cb468b284a280a27ca274a26ca268a264ad309d2c9d289d249d149d109d0c9d009cf49458844c844084388820781c7818780c780477f077ec77e877e477e07adc6ad86ad06ac46ac063e853b853f443f043e443dc43d443d043cc43c843c443c043bc43b4412c31283124311831143110310c310030fc30f830f030ec30e43e6402c402bc02b802b402ac02a802a4029c02980 895 subtree169_2324_0 subtree169_2324_1)
+
+def table169_2324 : ℕ := 0x105f3768cd8b05eb96ac56a94a84e992a4448d0a03e74e1b3464016284c011203c70c16284880e182840608000
+
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 48000000 in
+theorem closed169_2324 : Cleared (frame table169_2324) 0 :=
+  closeTree table169_2324 node169_2324 (by decide +kernel)
+
+end RTTwoNeg
