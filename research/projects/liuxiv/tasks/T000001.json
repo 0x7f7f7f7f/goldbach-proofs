@@ -1,0 +1,10 @@
+{
+  "id": "T000001",
+  "kind": "proposal",
+  "module": "GlobalFunctionField",
+  "source": "https://jihaoliu.org/abs/2612.0205/",
+  "location": "刘济豪，Global Langlands functoriality over function fields，liuxiv 2612.0205v1，第 2 页 §1.1，定理 1.1 前第一句。",
+  "goal": "建立全局函数域 F 及其完整常数域 k 的公共 Lean 4 接口。给定 k(t) 到 F 的嵌入，证明常数域刻画、参数的超越性和有理函数域实例。后续曲线、位点与阿代尔环任务可直接导入该模块。",
+  "dependencies": [],
+  "acceptance": "使用项目指定版本的 Mathlib。在 lean/Conjectures/Liuxiv/ 根目录新增 GlobalFunctionField.lean（import Conjectures.Liuxiv.GlobalFunctionField），或新增 GlobalFunctionField/ 目录并提供统一导入入口（如 GlobalFunctionField/Basic.lean）。使用 Liuxiv 命名空间，在 PR 审查讨论中给出完整导入路径。\n\n1. 取 (k F : Type*) [Field k] [Field F] [Algebra k F] [Algebra (RatFunc k) F]。定义 Liuxiv.IsGlobalFunctionField k F，将以下四项作为合取条件。\n   - Finite k\n   - IsScalarTower k (RatFunc k) F\n   - FunctionField k F\n   - ∀ x : F, IsAlgebraic k x → ∃ a : k, algebraMap k F a = x\n\n2. 在同一命名空间内证明下列三个命题。前两个命题不得另加域扩张假设，第三个适用于任意有限域 k。\n   - constants_eq_range：IsGlobalFunctionField k F → {x : F | IsAlgebraic k x} = Set.range (algebraMap k F)\n   - parameter_transcendental：IsGlobalFunctionField k F → Transcendental k (algebraMap (RatFunc k) F RatFunc.X)\n   - ratFunc_isGlobalFunctionField：Finite k → IsGlobalFunctionField k (RatFunc k)\n\n3. 在新的使用方模块中只导入提交的公共模块即可检查三个声明。允许复用 Mathlib.NumberTheory.FunctionField 和 Mathlib.FieldTheory.RatFunc.IntermediateField。审查时逐项核对完整常数域与嵌入相容性，不能把任意有限子域当作完整常数域。禁止占位证明、新公理或改动既有 Lean 文件。\n\n本任务只建立定理 1.1 的基域接口。曲线、位点与表示须另发公告并依赖本任务。"
+}
