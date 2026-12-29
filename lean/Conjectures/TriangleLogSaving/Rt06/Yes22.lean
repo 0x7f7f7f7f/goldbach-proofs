@@ -1,0 +1,12 @@
+import Conjectures.TriangleLogSaving.Rt06.Shape
+
+noncomputable section
+open RQTenRefine RQTenData
+namespace RT6
+set_option maxRecDepth 8192 in
+set_option maxHeartbeats 48000000 in
+theorem accept205_2 : attempt ((149,151,154),(163,166,169)) (rowsOf 2) :=
+  ofTest (m := 0x229390151105419799a0509f9b46068028591e5a989a5e30612434a26a6b958b6c090f1603968e918a7c0a74867d7e88a8790889128d8101842077857f564066a4330717423b130c73217b5f297a70a70263a1256f69009c384c3f641b62a9528f54a547875576835772456d75943c6568043e924a2f5d4d44518c1d3d109e535c36a63743182d2b352649715832820e27319d2a233aaa4f4b6e480d1a5b2e4e3967a360140b2c1f19781c) (by unfold attests twist; decide +kernel)
+
+end RT6
+end
