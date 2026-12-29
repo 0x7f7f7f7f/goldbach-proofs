@@ -1,0 +1,45 @@
+import Mathlib
+
+theorem Conjectures.Bsd.PortRadcomTwohundredeightyfiveCoefficient : (by
+  classical
+  exact
+    let lf : WeierstrassCurve ℚ → ℂ → Nat.Primes → ℂ := fun E s p =>
+      letI : Fact (Nat.Prime (p : ℕ)) := ⟨p.property⟩
+      let poly := (E.baseChange (Padic (p : ℕ))).localPolynomial (PadicInt (p : ℕ))
+      (poly.eval₂ (Int.castRingHom ℂ) (((p : ℕ) : ℂ) ^ (-s)))⁻¹
+    let IsL : WeierstrassCurve ℚ → (ℂ → ℂ) → Prop := fun E L =>
+      Differentiable ℂ L ∧ ∀ s : ℂ, 3 / 2 < s.re → HasProd (lf E s) (L s)
+    let Euler : WeierstrassCurve ℚ → (ℂ → ℂ) → Prop := fun E L =>
+      ∀ s : ℂ, 3 / 2 < s.re → HasProd (lf E s) (L s)
+    (∀ (a b : ℤ), 4 * a ^ 3 + 27 * b ^ 2 ≠ 0 → ∀ (k : ℕ), 0 < k →
+      (∃ (E : WeierstrassCurve ℚ), E.IsElliptic ∧
+        ∃ u : WeierstrassCurve.VariableChange ℚ,
+          u • E = WeierstrassCurve.map (⟨0, 0, 0, a, b⟩ : WeierstrassCurve ℤ)
+            (Int.castRingHom ℚ) ∧
+          ∃ L : ℂ → ℂ, IsL E L ∧ analyticOrderAt L 1 = (k : ℕ∞)) →
+      ∃ P : Fin k → (WeierstrassCurve.map (⟨0, 0, 0, a, b⟩ : WeierstrassCurve ℤ)
+          (Int.castRingHom ℚ)).toAffine.Point,
+        ∀ v : Fin k → ℤ, (∑ i, v i • P i) = 0 → v = 0) →
+    (∀ (a b : ℤ), 4 * a ^ 3 + 27 * b ^ 2 ≠ 0 →
+      (∃ (E : WeierstrassCurve ℚ), E.IsElliptic ∧
+        ∃ u : WeierstrassCurve.VariableChange ℚ,
+          u • E = WeierstrassCurve.map (⟨0, 0, 0, a, b⟩ : WeierstrassCurve ℤ)
+            (Int.castRingHom ℚ) ∧
+          ∃ L : ℂ → ℂ, IsL E L ∧ analyticOrderAt L 1 = ((285 : ℕ) : ℕ∞)) →
+      ∃ P : Fin 285 → (WeierstrassCurve.map (⟨0, 0, 0, a, b⟩ : WeierstrassCurve ℤ)
+          (Int.castRingHom ℚ)).toAffine.Point,
+        (∀ i : Fin 285, P i ≠ 0) ∧
+        (∀ (i : Fin 285) (n : ℤ), n • P i = 0 → n = 0) ∧
+        (∀ v : Fin 285 → ℤ, (∑ i, v i • P i) = 0 → ∀ i : Fin 285, v i = 0) ∧
+        Function.Injective (fun v : Fin 285 → ℤ => ∑ i, v i • P i))) := by
+  intro lf IsL _Euler h a b ha he
+  obtain ⟨P,hP⟩ := h a b ha 285 (by decide) he
+  have hs (i : Fin 285) (n : ℤ) (hn : n • P i = 0) : n = 0 := by
+    have hz := hP (fun j => if i = j then n else 0) (by simpa [ite_smul] using hn)
+    simpa using congrFun hz i
+  refine ⟨P,fun i hi => one_ne_zero (hs i 1 (by simp [hi])),hs,fun v hv i => congrFun (hP v hv) i,?_⟩
+  intro v w e
+  apply sub_eq_zero.mp
+  apply hP
+  simp only [Pi.sub_apply, sub_smul, Finset.sum_sub_distrib, sub_eq_zero]
+  exact e
