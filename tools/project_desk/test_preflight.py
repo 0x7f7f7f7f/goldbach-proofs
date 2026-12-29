@@ -33,21 +33,27 @@ class GateTest(unittest.TestCase):
         self.assertEqual(dependencies(["Conjectures.New"], files.__getitem__),
                          ["Conjectures.Base", "Conjectures.Shared"])
 
-    def test_upstream_changes_are_limited_to_new_modules_in_other_desks(self):
+    def test_live_main_allows_new_announcements_and_unrelated_modules_only(self):
         before, after = "a"*40, "b"*40
-        self.pr["base"]["sha"] = after
+        self.pr["base"]["sha"] = before
         item = dict(filename="lean/Conjectures/Another/Result.lean", status="added")
         diff = dict(status="ahead", total_commits=1, commits=[dict(sha=after)],
                     base_commit=dict(sha=before), merge_base_commit=dict(sha=before), files=[item])
 
         def gate(**changes):
             def read(path):
+                if path == "git/ref/heads/main":
+                    return dict(ref="refs/heads/main", object=dict(type="commit", sha=after))
                 self.assertEqual(path, f"compare/{before}...{after}")
                 return dict(diff, **changes)
             check_review(self.pr, [self.review], [self.run], app_id="4", head="head",
                          base=before, directory=self.path, read=read)
 
         gate()
+        notice = dict(item, filename="research/projects/liuxiv/tasks/T000123.json")
+        gate(files=[item, notice])
+        with self.assertRaisesRegex(ValueError, "stale base"):
+            gate(files=[dict(notice, status="modified")])
         for path in ("lean/Conjectures/Sample/New.lean", "lean/Conjectures/sample/Other.lean",
                      "lean/CheckLemma.lean", "lean/lean-toolchain", ".github/workflows/project-desk.yml"):
             with self.assertRaisesRegex(ValueError, "stale base"):
