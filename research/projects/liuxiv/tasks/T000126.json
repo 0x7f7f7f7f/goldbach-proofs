@@ -1,0 +1,22 @@
+{
+  "kind": "proposal",
+  "id": "T000126",
+  "source": "https://jihaoliu.org/abs/2612.0205v2/",
+  "location": "2612.0205v2，第 9 页设定 2.1(7) Unramified characters 的末段。次数像为整数格的子群，由系数乘法群的可除性得到商群特征标的坐标表示。",
+  "module": "LatticeCharacterExtension",
+  "goal": "对任意群 A 到有限秩整数格的次数同态 D，证明 A / ker D 到代数闭域 k 的单位群的每个特征标都由一组非零常数的整数幂乘积给出。证明核的双向判据、商群上的满射参数化以及 D 满射时的唯一性。允许 D 的像有无限指数，A 可非交换。",
+  "dependencies": [
+    "T000059"
+  ],
+  "acceptance": "在 lean/Conjectures/Liuxiv/ 根目录仅新增 LatticeCharacterExtension.lean。统一入口 import Conjectures.Liuxiv.LatticeCharacterExtension，直接导入 T000059 的 import Conjectures.Liuxiv.AbelianCharacterDescent，沿用其 units_divisible_of_isAlgClosed。使用锁定的 Lean 与 Mathlib，逐项实现 plan.statement 的 12 项签名。k 是特征标的系数域，区别于函数域的有限常数域。各 Type* 允许不同宇宙。\n1. 对任意代数闭域 k，从 T000059 的单位群开正次根结论推出 Additive kˣ 是内射 ℤ 模。对交换群 B 的任意子群 H 证明每个 H →* kˣ 延拓为 B →* kˣ，逐点给出限制等式。禁止假设有限指数、有限生成、特征零或给定延拓。\n2. 对任意群 A、任意交换群 B、任意 D : A →* B，证明 ker D ≤ ker χ 当且仅当 χ 经 D 和某个 B 上的特征标分解。D 不必单射或满射，不得把 A 改成交换群。\n3. 对任意有限指标 ι（允许空集），用各标准基的值给出整数格上特征标的坐标展开。对 A 上的特征标证明核包含等价于存在一组 c，使对全部 a 同时有 χ(a) = ∏ i, c i ^ ((D a).toAdd i)。保留整数负幂，无需选取 ℤ 格中 D 的像的基。\n4. 从任意 c 构造实际群同态 fromConstants，证明取值、核包含、商群同态 quotientCharacter 及其在代表元上的取值。代数闭时证明从常数组到整个商群的特征标集合满射。仅在最后的单射结论中可增加 Function.Surjective D。正向构造、坐标展开和该单射结论均适用任意域。\n5. 在仅导入该入口的使用方检验全部签名和公理。检查空指标、D(n) = (2n,0) 的无限指数像、该例中每个特征标能写成 c^(2n)，以及给定两个不同单位时不同常数组可以产生同一特征标。不得加入占位证明、新公理或修改历史文件。编译和可信回放通过，公理仅允许 propext、Classical.choice、Quot.sound。\n这里给出设定 2.1(7) 所用群论论证。构造实际阿代尔点群、取有理特征标基、计算局部阶与次数和、对偶中心的坐标识别及连续性另需几何和拓扑接口。",
+  "plan": {
+    "paper_analysis": "v2 第 391 页先从命题 2.4(1) 取得源表示的统一 Weil 参数，经命题 2.5 和式 (25.11) 转移，再投影到有效分裂群。核对良好位点的包含后仅调用一次定理 1.3，在全部指定良好位点同时得到定理 1.2 的同一目标表示。输入 π 可非尖点。互反性由设定 2.1(6)、定理 25.6 的分型出现性质与命题 3.8 给出，需保留完整水平及中心化子条件下的尖点加强。设定 2.1(7) 用非分歧特征标编码次数扭转。给定有理特征标的次数向量 D，G(A)¹ 是 D 的核。T000059 提供有限指数延拓及单位群开根，但设定只保证商群嵌入格内。本项用内射性补齐任意子群的延拓，接着直接证明商群特征标集合的参数化。把一般 A 与具体阿代尔点群的构造分开，避免在该层预设 D 满射或有限指数。",
+    "paper_estimate": "v2 共 396 页、25 节、204 个编号条目。以主线 0c87cf77 的 66 个项目模块共 17980 行、中位 247 行为参照。按条目类型及五部分的证明负担分别分档，对 2.1、1.2、1.3、25.6 单列。假设共享理论已具备，低、中、高三种情景分别约需 1430、4728、14611 个 PR，每份 180、270、400 行，约 26 万、128 万、584 万行。若曲线与局部域、约化群、表示、几何层论等七组公共理论还须补建，另计 4380、17250、67500 个 PR，合计约 105 万、593 万、3284 万行。按每份 5、15、48 人时约 2.9 万、33 万、394 万人时。分档及外部库复用率属规划假设，尤受几何 Satake 与自守理论缺口影响。依赖闭包需逐单实测。",
+    "statement": "namespace Liuxiv.LatticeCharacterExtension\n\nnoncomputable section\n\nvariable {k A B : Type*} [Field k] [Group A] [CommGroup B]\n\ntheorem units_injective (k : Type*) [Field k] [IsAlgClosed k] :\n    Module.Injective ℤ (Additive kˣ)\n\ntheorem extend [IsAlgClosed k] (H : Subgroup B) (χ : H →* kˣ) :\n    ∃ ψ : B →* kˣ, ∀ b : H, ψ b.val = χ b\n\ntheorem factor_iff [IsAlgClosed k] (D : A →* B) (χ : A →* kˣ) :\n    D.ker ≤ χ.ker ↔ ∃ ψ : B →* kˣ, ∀ a : A, χ a = ψ (D a)\n\nvariable {ι : Type*} [Fintype ι]\n\ntheorem coordinates (ψ : Multiplicative (ι → ℤ) →* kˣ) :\n    ∃ c : ι → kˣ, ∀ z : Multiplicative (ι → ℤ), ψ z = ∏ i, c i ^ (z.toAdd i)\n\ntheorem character_iff [IsAlgClosed k] (D : A →* Multiplicative (ι → ℤ)) (χ : A →* kˣ) :\n    D.ker ≤ χ.ker ↔ ∃ c : ι → kˣ, ∀ a : A, χ a = ∏ i, c i ^ ((D a).toAdd i)\n\ndef fromConstants (D : A →* Multiplicative (ι → ℤ)) (c : ι → kˣ) : A →* kˣ\n\ntheorem fromConstants_apply (D : A →* Multiplicative (ι → ℤ)) (c : ι → kˣ) (a : A) :\n    fromConstants D c a = ∏ i, c i ^ ((D a).toAdd i)\n\ntheorem ker_le_fromConstants (D : A →* Multiplicative (ι → ℤ)) (c : ι → kˣ) :\n    D.ker ≤ (fromConstants D c).ker\n\ndef quotientCharacter (D : A →* Multiplicative (ι → ℤ)) (c : ι → kˣ) :\n    A ⧸ D.ker →* kˣ\n\ntheorem quotientCharacter_mk (D : A →* Multiplicative (ι → ℤ)) (c : ι → kˣ) (a : A) :\n    quotientCharacter D c (QuotientGroup.mk' D.ker a) = ∏ i, c i ^ ((D a).toAdd i)\n\ntheorem quotientCharacter_surjective [IsAlgClosed k] (D : A →* Multiplicative (ι → ℤ)) :\n    Function.Surjective (quotientCharacter (k := k) D)\n\ntheorem fromConstants_injective_of_surjective (D : A →* Multiplicative (ι → ℤ))\n    (hD : Function.Surjective D) : Function.Injective (fromConstants (k := k) D)\n\nend\n\nend Liuxiv.LatticeCharacterExtension",
+    "lean_lines": 160,
+    "files": 1,
+    "modules": 2,
+    "compile_minutes": 10,
+    "replay_minutes": 10
+  }
+}
