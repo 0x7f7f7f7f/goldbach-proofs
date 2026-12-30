@@ -27,13 +27,13 @@ structure GlobalFunctionFieldPlace (k F : Type*) [Field k] [Field F] [Algebra k 
   ne_top : valSubring ≠ ⊤
   isTrivialOn : valSubring.valuation.IsTrivialOn k
 
-attribute [instance] GlobalFunctionFieldPlace.isTrivialOn
-
 variable {k F : Type*} [Field k] [Field F] [Algebra k F]
 
 namespace GlobalFunctionFieldPlace
 
 variable (v : GlobalFunctionFieldPlace k F)
+
+instance instIsTrivialOn : v.valSubring.valuation.IsTrivialOn k := v.isTrivialOn
 
 /-- The local ring inside the function field, before completion. -/
 abbrev ringOfIntegers := v.valSubring
